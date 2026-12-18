@@ -7,6 +7,9 @@ interface SignUpProps {
   name: string;
   email: string;
   password: string;
+  image?: string;
+  role?: string;
+  businessName?: string;
 }
 
 interface SignInProps {
@@ -15,7 +18,9 @@ interface SignInProps {
 }
 
 interface UpdateUserProps {
-  name: string;
+  name?: string;
+  image?: string;
+  businessName?: string;
 }
 
 export async function getCurrentUser() {
@@ -26,13 +31,18 @@ export async function getCurrentUser() {
   return session?.user ?? null;
 }
 
-export const signUp = async ({ name, email, password }: SignUpProps) => {
+export const signUp = async ({ name, email, password, image, role, businessName }: SignUpProps) => {
   try {
+    // Only customer/vendor may self-register; the DB hook re-enforces this.
+    const safeRole = role === "vendor" ? "vendor" : "customer";
     const userData = await auth.api.signUpEmail({
       body: {
         name,
         email,
         password,
+        image: image || undefined,
+        role: safeRole,
+        businessName: safeRole === "vendor" ? businessName?.trim() || undefined : undefined,
         callbackURL: "/",
       },
     });
@@ -100,7 +110,7 @@ export const signOut = async () => {
   return result;
 };
 
-export async function updateUser({ name }: UpdateUserProps) {
+export async function updateUser({ name, image, businessName }: UpdateUserProps) {
   try {
     const requestHeaders = await headers();
 
@@ -115,27 +125,23 @@ export async function updateUser({ name }: UpdateUserProps) {
       };
     }
 
-    const trimmedName = name.trim();
+    const body: { name?: string; image?: string; businessName?: string } = {};
 
-    if (!trimmedName) {
-      return {
-        success: false,
-        message: "Name can't be empty. ",
-      };
+    if (name !== undefined) {
+      const trimmedName = name.trim();
+      if (!trimmedName) return { success: false, message: "Name can't be empty. " };
+      if (trimmedName.length > 100) {
+        return { success: false, message: "Name can include a maximum of 100 characters" };
+      }
+      body.name = trimmedName;
     }
-
-    if (trimmedName.length > 100) {
-      return {
-        success: false,
-        message: "Name can include a maximum of 100 characters",
-      };
-    }
+    // Role, subscription and blocked status are intentionally NOT updatable here.
+    if (image !== undefined) body.image = image;
+    if (businessName !== undefined) body.businessName = businessName.trim().slice(0, 120);
 
     await auth.api.updateUser({
       headers: requestHeaders,
-      body: {
-        name: trimmedName,
-      },
+      body,
     });
 
     return {
