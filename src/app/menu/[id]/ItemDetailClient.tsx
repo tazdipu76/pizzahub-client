@@ -187,7 +187,7 @@ export default function ItemDetailClient({ id }: { id: string }) {
               {item.images.slice(1, 5).map((src) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  key={i}
+                  key={src}
                   src={src}
                   alt=""
                   className="aspect-square w-full rounded-xl object-cover"
