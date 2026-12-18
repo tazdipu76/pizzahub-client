@@ -2,20 +2,37 @@ import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { auth } from "./lib/auth";
+import { dashboardPathForRole } from "./lib/api";
 
-// This function can be marked async if using await inside
+// Proxy gate: unauthenticated users go to Sign In; authenticated users are
+// bounced to their own role dashboard when they enter another role's area.
+// (Express re-verifies role + ownership on every API call regardless.)
 export const proxy = async (request: NextRequest) => {
-  const session = await auth.api.getSession({
-    headers: await headers(), // you need to pass the headers object.
-  });
-
-  const user = session?.user;
+  const session = await auth.api.getSession({ headers: await headers() });
+  const user = session?.user as { role?: string } | undefined;
+  const { pathname } = request.nextUrl;
 
   if (!user) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const url = new URL("/login", request.url);
+    url.searchParams.set("callbackUrl", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  const role = user.role || "customer";
+  const required =
+    pathname.startsWith("/dashboard/admin") ? "admin" :
+    pathname.startsWith("/dashboard/vendor") ? "vendor" :
+    pathname.startsWith("/dashboard/customer") ? "customer" : null;
+
+  const legacyCustomer = pathname === "/dashboard"; // convenience redirect
+  if (legacyCustomer) return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+
+  // Admins may preview customer/vendor areas; other roles stay in their lane.
+  if (required && required !== role && role !== "admin") {
+    return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
   }
 };
 
 export const config = {
-  matcher: ["/profile", "/products/:category/:id"],
+  matcher: ["/profile", "/dashboard", "/dashboard/:path*"],
 };
