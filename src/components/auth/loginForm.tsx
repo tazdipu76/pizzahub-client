@@ -13,7 +13,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { signIn, signInSocial } from "@/lib/actions/auth-actions";
+import { getCurrentUser, signIn, signInSocial } from "@/lib/actions/auth-actions";
+import { dashboardPathForRole } from "@/lib/api";
 import { getTokenFromClient } from "@/lib/getTokenClient";
 
 const LoginForm = () => {
@@ -27,7 +28,7 @@ const LoginForm = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "BookNook | Login";
+    document.title = "PizzaHub | Login";
   }, []);
 
   const handleSocialAuth = async (provider: "google" | "github") => {
@@ -69,7 +70,10 @@ const LoginForm = () => {
       }
 
       toast.success("Logged in successfully.");
-      router.replace(callbackUrl);
+      const current = await getCurrentUser().catch(() => null);
+      const explicitCallback = searchParams.get("callbackUrl");
+      router.replace(explicitCallback || dashboardPathForRole(current?.role));
+      void callbackUrl;
       router.refresh();
     } catch (err) {
       const message = `Authentication error: ${
@@ -90,10 +94,10 @@ const LoginForm = () => {
           <BookOpen className="h-5 w-5" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Login to BookNook
+          Login to PizzaHub
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Sign in to add books, borrow copies, and manage your reading list.
+          Sign in to order hot &amp; fresh pizza, track deliveries, and manage your orders.
         </p>
       </div>
 
