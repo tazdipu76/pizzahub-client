@@ -4,7 +4,8 @@ import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 
-const mongoUri = process.env.BETTER_AUTH_MONGO_URI;
+const mongoUri =
+  process.env.BETTER_AUTH_MONGO_URI || process.env.MONGO_URI;
 
 if (!mongoUri) {
   throw new Error("BETTER_AUTH_MONGO_URI is not defined");
