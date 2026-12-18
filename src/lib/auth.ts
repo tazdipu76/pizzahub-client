@@ -2,51 +2,65 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
-import { MongoClient } from "mongodb";
+import { databaseName, getMongoClient } from "./mongo";
 
-const mongoUri =
-  process.env.BETTER_AUTH_MONGO_URI || process.env.MONGO_URI;
-
-if (!mongoUri) {
-  throw new Error("BETTER_AUTH_MONGO_URI is not defined");
-}
-
-const client = new MongoClient(mongoUri);
-const db = client.db("wedding-planner");
+const client = getMongoClient();
+const db = client.db(databaseName());
 
 const githubClientId = process.env.GITHUB_CLIENT_ID;
 const githubClientSecret = process.env.GITHUB_CLIENT_SECRET;
-
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 export const auth = betterAuth({
-  database: mongodbAdapter(db, {
-    client,
-  }),
+  database: mongodbAdapter(db, { client }),
 
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 6,
+    maxPasswordLength: 128,
   },
 
   socialProviders: {
     ...(githubClientId && githubClientSecret
-      ? {
-          github: {
-            clientId: githubClientId,
-            clientSecret: githubClientSecret,
-          },
-        }
+      ? { github: { clientId: githubClientId, clientSecret: githubClientSecret } }
       : {}),
-
     ...(googleClientId && googleClientSecret
-      ? {
-          google: {
-            clientId: googleClientId,
-            clientSecret: googleClientSecret,
-          },
-        }
+      ? { google: { clientId: googleClientId, clientSecret: googleClientSecret } }
       : {}),
+  },
+
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "customer",
+        input: true,
+      },
+      businessName: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+      isBlocked: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
+      subscriptionPlan: {
+        type: "string",
+        required: false,
+        defaultValue: "free",
+        input: false,
+      },
+      subscriptionExpiresAt: {
+        type: "date",
+        required: false,
+        input: false,
+      },
+    },
   },
 
   plugins: [jwt(), nextCookies()],
