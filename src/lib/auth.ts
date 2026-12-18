@@ -63,6 +63,19 @@ export const auth = betterAuth({
     },
   },
 
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          // Public signup may only ever create customers or vendors.
+          // Admins are promoted manually in MongoDB.
+          const role = user.role === "vendor" ? "vendor" : "customer";
+          return { data: { ...user, role } };
+        },
+      },
+    },
+  },
+
   plugins: [jwt(), nextCookies()],
   session: {
     cookieCache: {
