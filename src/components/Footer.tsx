@@ -1,14 +1,11 @@
-import {
-  Facebook,
-  Instagram,
-  Mail,
-  MapPin,
-  Phone,
-  Pizza,
-  Youtube,
-} from "lucide-react";
+import { Mail, MapPin, Phone, Pizza } from "lucide-react";
 import Link from "next/link";
-import { FaXTwitter } from "react-icons/fa6";
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaXTwitter,
+  FaYoutube,
+} from "react-icons/fa6";
 
 export default function Footer() {
   return (
@@ -31,17 +28,21 @@ export default function Footer() {
           <div className="mt-4 flex gap-2">
             {[
               {
-                Icon: Facebook,
+                Icon: FaFacebookF,
                 label: "Facebook",
                 href: "https://facebook.com",
               },
               { Icon: FaXTwitter, label: "X (Twitter)", href: "https://x.com" },
               {
-                Icon: Instagram,
+                Icon: FaInstagram,
                 label: "Instagram",
                 href: "https://instagram.com",
               },
-              { Icon: Youtube, label: "YouTube", href: "https://youtube.com" },
+              {
+                Icon: FaYoutube,
+                label: "YouTube",
+                href: "https://youtube.com",
+              },
             ].map(({ Icon, label, href }) => (
               <a
                 key={label}
