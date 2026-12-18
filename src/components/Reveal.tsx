@@ -3,7 +3,13 @@
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 
-export default function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+export default function Reveal({
+  children,
+  delay = 0,
+}: {
+  children: ReactNode;
+  delay?: number;
+}) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}

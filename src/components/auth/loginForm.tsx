@@ -13,7 +13,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { getCurrentUser, signIn, signInSocial } from "@/lib/actions/auth-actions";
+import {
+  getCurrentUser,
+  signIn,
+  signInSocial,
+} from "@/lib/actions/auth-actions";
 import { dashboardPathForRole } from "@/lib/api";
 import { getTokenFromClient } from "@/lib/getTokenClient";
 
@@ -97,7 +101,8 @@ const LoginForm = () => {
           Login to PizzaHub
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Sign in to order hot &amp; fresh pizza, track deliveries, and manage your orders.
+          Sign in to order hot &amp; fresh pizza, track deliveries, and manage
+          your orders.
         </p>
       </div>
 

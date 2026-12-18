@@ -8,7 +8,9 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     const stored = localStorage.getItem("pizzahub-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const prefersDark = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches;
     const initial = stored ? stored === "dark" : prefersDark;
     setDark(initial);
     document.documentElement.classList.toggle("dark", initial);

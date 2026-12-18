@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -116,7 +115,9 @@ const SignUpForm = () => {
 
     // Assignment rule: min 6 chars, at least one uppercase and one lowercase.
     if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
-      setError("Password must contain at least one uppercase and one lowercase letter.");
+      setError(
+        "Password must contain at least one uppercase and one lowercase letter.",
+      );
       return;
     }
     void strength;
@@ -158,14 +159,19 @@ const SignUpForm = () => {
         try {
           const form = new FormData();
           form.append("image", imageFile);
-          const { url } = await apiFetch<{ url: string }>("/api/uploads/image", { method: "POST", body: form });
+          const { url } = await apiFetch<{ url: string }>(
+            "/api/uploads/image",
+            { method: "POST", body: form },
+          );
           await apiFetch("/api/users/me", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ image: url }),
           });
         } catch {
-          toast("Account created, but profile image upload failed. You can add one in Profile Settings.");
+          toast(
+            "Account created, but profile image upload failed. You can add one in Profile Settings.",
+          );
         }
       }
 
@@ -341,38 +347,67 @@ const SignUpForm = () => {
 
         {/* Role */}
         <div className="space-y-1.5">
-          <Label htmlFor="role" className="text-xs font-medium">Account Type</Label>
+          <Label htmlFor="role" className="text-xs font-medium">
+            Account Type
+          </Label>
           <select
-            id="role" value={role} disabled={isLoading}
+            id="role"
+            value={role}
+            disabled={isLoading}
             onChange={(e) => setRole(e.target.value as "customer" | "vendor")}
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
           >
             <option value="customer">Customer — order pizza</option>
-            <option value="vendor">Vendor — sell pizza (restaurant owner)</option>
+            <option value="vendor">
+              Vendor — sell pizza (restaurant owner)
+            </option>
           </select>
         </div>
 
         {role === "vendor" && (
           <div className="space-y-1.5">
-            <Label htmlFor="businessName" className="text-xs font-medium">Restaurant / Business Name</Label>
-            <Input id="businessName" value={businessName} disabled={isLoading}
-              onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g. Slice House Dhaka"
-              className="h-10 bg-background text-sm shadow-none" />
+            <Label htmlFor="businessName" className="text-xs font-medium">
+              Restaurant / Business Name
+            </Label>
+            <Input
+              id="businessName"
+              value={businessName}
+              disabled={isLoading}
+              onChange={(e) => setBusinessName(e.target.value)}
+              placeholder="e.g. Slice House Dhaka"
+              className="h-10 bg-background text-sm shadow-none"
+            />
           </div>
         )}
 
         {/* Optional profile image */}
         <div className="space-y-1.5">
-          <Label htmlFor="profileImage" className="text-xs font-medium">Profile Image (optional)</Label>
-          <Input id="profileImage" type="file" accept="image/*" disabled={isLoading}
+          <Label htmlFor="profileImage" className="text-xs font-medium">
+            Profile Image (optional)
+          </Label>
+          <Input
+            id="profileImage"
+            type="file"
+            accept="image/*"
+            disabled={isLoading}
             onChange={(e) => handleImage(e.target.files?.[0] ?? null)}
-            className="h-10 bg-background text-sm shadow-none" />
+            className="h-10 bg-background text-sm shadow-none"
+          />
           {imagePreview && (
             <div className="flex items-center gap-3 pt-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imagePreview} alt="Profile preview" className="h-12 w-12 rounded-full object-cover" />
-              <button type="button" className="text-xs text-destructive underline"
-                onClick={() => handleImage(null)}>Remove image</button>
+              <img
+                src={imagePreview}
+                alt="Profile preview"
+                className="h-12 w-12 rounded-full object-cover"
+              />
+              <button
+                type="button"
+                className="text-xs text-destructive underline"
+                onClick={() => handleImage(null)}
+              >
+                Remove image
+              </button>
             </div>
           )}
         </div>

@@ -1,6 +1,7 @@
 import { getTokenFromClient } from "./getTokenClient";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export const CATEGORIES = [
   "Classic Pizzas",
@@ -76,19 +77,32 @@ export interface Paginated<T> {
   totalPages: number;
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}, withAuth = true): Promise<T> {
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+  withAuth = true,
+): Promise<T> {
   const headers = new Headers(init.headers);
   if (withAuth) {
     const token = await getTokenFromClient();
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
-  if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) {
+  if (
+    init.body &&
+    typeof init.body === "string" &&
+    !headers.has("Content-Type")
+  ) {
     headers.set("Content-Type", "application/json");
   }
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
-  const data = (await res.json().catch(() => null)) as T & { error?: string; message?: string };
+  const data = (await res.json().catch(() => null)) as T & {
+    error?: string;
+    message?: string;
+  };
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || `Request failed (${res.status})`);
+    throw new Error(
+      data?.error || data?.message || `Request failed (${res.status})`,
+    );
   }
   return data;
 }

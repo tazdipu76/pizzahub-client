@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { auth } from "./lib/auth";
 import { dashboardPathForRole } from "./lib/api";
+import { auth } from "./lib/auth";
 
 // Proxy gate: unauthenticated users go to Sign In; authenticated users are
 // bounced to their own role dashboard when they enter another role's area.
@@ -19,17 +19,25 @@ export const proxy = async (request: NextRequest) => {
   }
 
   const role = user.role || "customer";
-  const required =
-    pathname.startsWith("/dashboard/admin") ? "admin" :
-    pathname.startsWith("/dashboard/vendor") ? "vendor" :
-    pathname.startsWith("/dashboard/customer") ? "customer" : null;
+  const required = pathname.startsWith("/dashboard/admin")
+    ? "admin"
+    : pathname.startsWith("/dashboard/vendor")
+      ? "vendor"
+      : pathname.startsWith("/dashboard/customer")
+        ? "customer"
+        : null;
 
   const legacyCustomer = pathname === "/dashboard"; // convenience redirect
-  if (legacyCustomer) return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+  if (legacyCustomer)
+    return NextResponse.redirect(
+      new URL(dashboardPathForRole(role), request.url),
+    );
 
   // Admins may preview customer/vendor areas; other roles stay in their lane.
   if (required && required !== role && role !== "admin") {
-    return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+    return NextResponse.redirect(
+      new URL(dashboardPathForRole(role), request.url),
+    );
   }
 };
 

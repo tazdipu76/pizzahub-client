@@ -31,7 +31,14 @@ export async function getCurrentUser() {
   return session?.user ?? null;
 }
 
-export const signUp = async ({ name, email, password, image, role, businessName }: SignUpProps) => {
+export const signUp = async ({
+  name,
+  email,
+  password,
+  image,
+  role,
+  businessName,
+}: SignUpProps) => {
   try {
     // Only customer/vendor may self-register; the DB hook re-enforces this.
     const safeRole = role === "vendor" ? "vendor" : "customer";
@@ -42,7 +49,8 @@ export const signUp = async ({ name, email, password, image, role, businessName 
         password,
         image: image || undefined,
         role: safeRole,
-        businessName: safeRole === "vendor" ? businessName?.trim() || undefined : undefined,
+        businessName:
+          safeRole === "vendor" ? businessName?.trim() || undefined : undefined,
         callbackURL: "/",
       },
     });
@@ -110,7 +118,11 @@ export const signOut = async () => {
   return result;
 };
 
-export async function updateUser({ name, image, businessName }: UpdateUserProps) {
+export async function updateUser({
+  name,
+  image,
+  businessName,
+}: UpdateUserProps) {
   try {
     const requestHeaders = await headers();
 
@@ -129,15 +141,20 @@ export async function updateUser({ name, image, businessName }: UpdateUserProps)
 
     if (name !== undefined) {
       const trimmedName = name.trim();
-      if (!trimmedName) return { success: false, message: "Name can't be empty. " };
+      if (!trimmedName)
+        return { success: false, message: "Name can't be empty. " };
       if (trimmedName.length > 100) {
-        return { success: false, message: "Name can include a maximum of 100 characters" };
+        return {
+          success: false,
+          message: "Name can include a maximum of 100 characters",
+        };
       }
       body.name = trimmedName;
     }
     // Role, subscription and blocked status are intentionally NOT updatable here.
     if (image !== undefined) body.image = image;
-    if (businessName !== undefined) body.businessName = businessName.trim().slice(0, 120);
+    if (businessName !== undefined)
+      body.businessName = businessName.trim().slice(0, 120);
 
     await auth.api.updateUser({
       headers: requestHeaders,
