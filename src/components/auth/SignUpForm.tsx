@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { signInSocial, signUp } from "@/lib/actions/auth-actions";
+import { apiFetch, dashboardPathForRole } from "@/lib/api";
 import { getTokenFromClient } from "@/lib/getTokenClient";
 
 const SignUpForm = () => {
@@ -21,8 +22,18 @@ const SignUpForm = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [role, setRole] = useState<"customer" | "vendor">("customer");
+  const [businessName, setBusinessName] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const handleImage = (file: File | null) => {
+    setImageFile(file);
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(file ? URL.createObjectURL(file) : "");
+  };
 
   // Password validation rules
   const passwordChecks = [
@@ -103,12 +114,12 @@ const SignUpForm = () => {
       return;
     }
 
-    if (strength !== 4) {
-      setError(
-        "Password must contain lowercase, uppercase, number and special character.",
-      );
+    // Assignment rule: min 6 chars, at least one uppercase and one lowercase.
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
+      setError("Password must contain at least one uppercase and one lowercase letter.");
       return;
     }
+    void strength;
 
     if (password !== confirmPassword) {
       setError("Passwords do not match!");
@@ -122,6 +133,8 @@ const SignUpForm = () => {
         name: trimmedName,
         email: trimmedEmail,
         password,
+        role,
+        businessName: role === "vendor" ? businessName : undefined,
       });
 
       if (!res?.user) {
@@ -140,8 +153,24 @@ const SignUpForm = () => {
         return;
       }
 
+      // Optional profile image: upload through Express/ImgBB, then save URL.
+      if (imageFile) {
+        try {
+          const form = new FormData();
+          form.append("image", imageFile);
+          const { url } = await apiFetch<{ url: string }>("/api/uploads/image", { method: "POST", body: form });
+          await apiFetch("/api/users/me", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: url }),
+          });
+        } catch {
+          toast("Account created, but profile image upload failed. You can add one in Profile Settings.");
+        }
+      }
+
       toast.success("Account created successfully.");
-      router.replace("/");
+      router.replace(dashboardPathForRole(role));
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Sign up failed.";
@@ -308,6 +337,44 @@ const SignUpForm = () => {
             disabled={isLoading}
             className="h-10 bg-background text-sm shadow-none focus-visible:ring-1"
           />
+        </div>
+
+        {/* Role */}
+        <div className="space-y-1.5">
+          <Label htmlFor="role" className="text-xs font-medium">Account Type</Label>
+          <select
+            id="role" value={role} disabled={isLoading}
+            onChange={(e) => setRole(e.target.value as "customer" | "vendor")}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            <option value="customer">Customer — order pizza</option>
+            <option value="vendor">Vendor — sell pizza (restaurant owner)</option>
+          </select>
+        </div>
+
+        {role === "vendor" && (
+          <div className="space-y-1.5">
+            <Label htmlFor="businessName" className="text-xs font-medium">Restaurant / Business Name</Label>
+            <Input id="businessName" value={businessName} disabled={isLoading}
+              onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g. Slice House Dhaka"
+              className="h-10 bg-background text-sm shadow-none" />
+          </div>
+        )}
+
+        {/* Optional profile image */}
+        <div className="space-y-1.5">
+          <Label htmlFor="profileImage" className="text-xs font-medium">Profile Image (optional)</Label>
+          <Input id="profileImage" type="file" accept="image/*" disabled={isLoading}
+            onChange={(e) => handleImage(e.target.files?.[0] ?? null)}
+            className="h-10 bg-background text-sm shadow-none" />
+          {imagePreview && (
+            <div className="flex items-center gap-3 pt-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imagePreview} alt="Profile preview" className="h-12 w-12 rounded-full object-cover" />
+              <button type="button" className="text-xs text-destructive underline"
+                onClick={() => handleImage(null)}>Remove image</button>
+            </div>
+          )}
         </div>
 
         {/* Error Message */}
