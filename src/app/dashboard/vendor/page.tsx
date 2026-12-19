@@ -19,6 +19,8 @@ interface Stats {
   acceptedOrders: number;
   subscriptionPlan: string;
   subscriptionExpiresAt: string | null;
+  lifetimePremium: boolean;
+  premiumPurchasedAt: string | null;
   isPremium: boolean;
 }
 
@@ -29,6 +31,7 @@ function VendorInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [upgrading, setUpgrading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -48,16 +51,54 @@ function VendorInner() {
     }
   };
 
+  // After returning from Stripe Checkout, the session ID is verified
+  // server-side (backend re-fetches it from Stripe) — Premium is only shown
+  // once the backend confirms, and stats are refreshed from the server.
+  const verifyReturnedSession = async (sessionId: string) => {
+    setVerifying(true);
+    try {
+      await apiFetch("/api/vendor/subscription/verify-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      });
+      toast.success("Payment confirmed — Lifetime Premium activated.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? `${err.message} Premium was not activated.`
+          : "Payment could not be verified. Premium was not activated.",
+      );
+    } finally {
+      setVerifying(false);
+      try {
+        setStats(await apiFetch<Stats>("/api/vendor/stats"));
+      } catch {
+        // Stats refresh is best-effort; the next page load will resync.
+      }
+      // Drop session_id/subscription params so a refresh cannot re-verify.
+      window.history.replaceState(null, "", "/dashboard/vendor");
+    }
+  };
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: dashboard loads once on mount
   useEffect(() => {
     void load();
     if (searchParams.get("subscription") === "success") {
-      toast.success(
-        "Premium payment received — activation is confirmed by Stripe webhook. Refreshing…",
-      );
+      const sessionId = searchParams.get("session_id");
+      if (sessionId) {
+        void verifyReturnedSession(sessionId);
+      } else {
+        toast(
+          "Returned from Stripe without a session ID — payment not verified.",
+        );
+        window.history.replaceState(null, "", "/dashboard/vendor");
+      }
     }
     if (searchParams.get("subscription") === "cancelled")
       toast("Checkout cancelled — no charge made.");
+    if (searchParams.get("premiumRequired") === "1")
+      toast.error("Premium is required to add pizzas.");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -103,9 +144,13 @@ function VendorInner() {
     }
   };
 
+  // Free vendors cannot add pizzas at all — the Add Menu Item entry is only
+  // offered to Premium vendors (backend also rejects creation with 403).
   const links = [
     { href: "/dashboard/vendor", label: "Overview & My Menu" },
-    { href: "/dashboard/vendor/menu/new", label: "Add Menu Item" },
+    ...(stats?.isPremium
+      ? [{ href: "/dashboard/vendor/menu/new", label: "Add Menu Item" }]
+      : []),
     { href: "/dashboard/vendor/orders", label: "Customer Orders" },
     { href: "/profile", label: "Profile Settings" },
   ];
@@ -136,7 +181,11 @@ function VendorInner() {
         <StatCard
           label="Active Items"
           value={stats?.activeItems ?? 0}
-          hint="Free plan: max 3 active"
+          hint={
+            stats?.isPremium
+              ? "No creation limit"
+              : "Premium required to add pizzas"
+          }
         />
         <StatCard label="Pending Approval" value={stats?.pendingItems ?? 0} />
         <StatCard label="Pending Orders" value={stats?.pendingOrders ?? 0} />
@@ -145,9 +194,11 @@ function VendorInner() {
           label="Subscription Plan"
           value={stats?.isPremium ? "Premium" : "Free"}
           hint={
-            stats?.subscriptionExpiresAt
-              ? `Expires ${new Date(stats.subscriptionExpiresAt).toLocaleDateString()}`
-              : undefined
+            stats?.lifetimePremium
+              ? "Lifetime Premium — no expiration"
+              : stats?.subscriptionExpiresAt
+                ? `Expires ${new Date(stats.subscriptionExpiresAt).toLocaleDateString()}`
+                : undefined
           }
         />
       </div>
@@ -156,31 +207,47 @@ function VendorInner() {
         <div className="flex-1">
           <p className="font-bold">
             {stats?.isPremium
-              ? "Premium active — unlimited menu items"
-              : "Free plan — up to 3 active items"}
+              ? "Lifetime Premium active — no expiration"
+              : "Free plan — Premium required to add pizzas"}
           </p>
           <p className="text-sm text-muted-foreground">
-            Upgrade for unlimited items, a Premium badge and featured homepage
-            placement.
+            {stats?.isPremium
+              ? "You can add pizzas without any creation limit."
+              : "Upgrade to Lifetime Premium with a one-time payment to start adding pizzas."}
           </p>
         </div>
+        {verifying && (
+          <p className="text-sm text-muted-foreground">
+            Verifying your payment with Stripe…
+          </p>
+        )}
         {!stats?.isPremium && (
-          <Button onClick={upgrade} disabled={upgrading}>
-            {upgrading ? "Opening Stripe…" : "Upgrade to Premium"}
+          <Button onClick={upgrade} disabled={upgrading || verifying}>
+            {upgrading
+              ? "Opening Stripe…"
+              : "Upgrade to Lifetime Premium (one-time payment)"}
           </Button>
         )}
-        <Link
-          href="/dashboard/vendor/menu/new"
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
-        >
-          + Add Menu Item
-        </Link>
+        {stats?.isPremium ? (
+          <Link
+            href="/dashboard/vendor/menu/new"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            + Add Menu Item
+          </Link>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Premium is required to add pizzas.
+          </p>
+        )}
       </div>
 
       <h2 className="mt-8 text-lg font-bold">My Menu Items</h2>
       {!items.length ? (
         <p className="mt-3 rounded-2xl border border-dashed bg-card p-8 text-center text-muted-foreground">
-          No menu items yet. Add your first pizza to get started.
+          {stats?.isPremium
+            ? "No menu items yet. Add your first pizza to get started."
+            : "No menu items yet. Upgrade to Lifetime Premium to add your first pizza."}
         </p>
       ) : (
         <div className="mt-3 overflow-x-auto rounded-2xl border bg-card">
