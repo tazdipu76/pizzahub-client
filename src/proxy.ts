@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { dashboardPathForRole } from "./lib/api";
@@ -10,8 +9,11 @@ import { ensureMongoConnected } from "./lib/mongo";
 // (Express re-verifies role + ownership on every API call regardless.)
 export const proxy = async (request: NextRequest) => {
   await ensureMongoConnected().catch(() => undefined);
+  // In proxy/middleware, `headers()` from next/headers does not reliably
+  // carry the incoming request cookies in production (works in dev only) —
+  // always pass the actual request headers so the session cookie is seen.
   const session = await auth.api
-    .getSession({ headers: await headers() })
+    .getSession({ headers: request.headers })
     .catch(() => null);
   const user = session?.user as { role?: string } | undefined;
   const { pathname } = request.nextUrl;

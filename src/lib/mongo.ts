@@ -28,9 +28,13 @@ export function databaseName(): string {
 export function getMongoClient(): MongoClient {
   if (!global.__pizzahubMongoClient) {
     global.__pizzahubMongoClient = new MongoClient(mongoUri(), {
-      maxPoolSize: 15,
-      minPoolSize: 1,
-      serverSelectionTimeoutMS: 10000,
+      // Serverless-tuned: smaller pool (many short-lived instances), faster
+      // server-selection failure so cold-start retries fit function budgets,
+      // IPv4 forced (IPv6 fallback stalls cold connects on some networks).
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 5000,
+      family: 4,
     });
   }
   return global.__pizzahubMongoClient;
@@ -52,11 +56,19 @@ declare global {
  */
 export async function ensureMongoConnected(): Promise<MongoClient> {
   const client = getMongoClient();
-  // `topology` is driver-internal (nulled when closed/never connected).
-  if ((client as unknown as { topology?: unknown }).topology) return client;
+  // Always await connect() (deduped): on a warm client this is ~0ms, and it
+  // prevents racing a half-open topology left by a failed cold-start attempt
+  // (e.g. Better Auth's import-time index creation). One immediate retry
+  // covers transient cold-start/DNS failures; a second attempt on the same
+  // client usually lands once DNS/TLS are warm.
   if (!global.__pizzahubMongoConnectPromise) {
-    global.__pizzahubMongoConnectPromise = client
-      .connect()
+    global.__pizzahubMongoConnectPromise = (async () => {
+      try {
+        return await client.connect();
+      } catch {
+        return client.connect();
+      }
+    })()
       .then((c) => {
         global.__pizzahubMongoConnectPromise = undefined;
         return c;
