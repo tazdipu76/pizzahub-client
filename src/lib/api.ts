@@ -32,6 +32,7 @@ export interface VendorInfo {
   businessName?: string;
   image?: string;
   isPremium?: boolean;
+  email?: string;
 }
 
 export interface MenuItem {

@@ -12,8 +12,13 @@ export const proxy = async (request: NextRequest) => {
   // In proxy/middleware, `headers()` from next/headers does not reliably
   // carry the incoming request cookies in production (works in dev only) —
   // always pass the actual request headers so the session cookie is seen.
+  // Cookie cache is disabled so role changes (e.g. promotion to admin in
+  // MongoDB) take effect immediately instead of lingering up to 7 days.
   const session = await auth.api
-    .getSession({ headers: request.headers })
+    .getSession({
+      headers: request.headers,
+      query: { disableCookieCache: true },
+    })
     .catch(() => null);
   const user = session?.user as { role?: string } | undefined;
   const { pathname } = request.nextUrl;
