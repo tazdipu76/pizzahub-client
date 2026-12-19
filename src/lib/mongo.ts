@@ -35,3 +35,36 @@ export function getMongoClient(): MongoClient {
   }
   return global.__pizzahubMongoClient;
 }
+
+declare global {
+  var __pizzahubMongoConnectPromise: Promise<MongoClient> | undefined;
+}
+
+/**
+ * Serverless resilience: on Vercel, a warm function's MongoClient can lose
+ * its topology (freeze/thaw or a failed first connect during cold start),
+ * after which every operation fails with MongoTopologyClosedError forever
+ * because the cached client is never recreated. The driver nulls `topology`
+ * when closed and `connect()` on the same instance reopens it, so callers
+ * (auth route handler, auth Server Actions, proxy) await this first. The
+ * Better Auth adapter captured this same client instance, so reopening it
+ * in place also repairs the adapter — no stale references.
+ */
+export async function ensureMongoConnected(): Promise<MongoClient> {
+  const client = getMongoClient();
+  // `topology` is driver-internal (nulled when closed/never connected).
+  if ((client as unknown as { topology?: unknown }).topology) return client;
+  if (!global.__pizzahubMongoConnectPromise) {
+    global.__pizzahubMongoConnectPromise = client
+      .connect()
+      .then((c) => {
+        global.__pizzahubMongoConnectPromise = undefined;
+        return c;
+      })
+      .catch((err) => {
+        global.__pizzahubMongoConnectPromise = undefined;
+        throw err;
+      });
+  }
+  return global.__pizzahubMongoConnectPromise;
+}

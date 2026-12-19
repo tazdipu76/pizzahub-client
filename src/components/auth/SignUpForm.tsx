@@ -145,14 +145,10 @@ const SignUpForm = () => {
         return;
       }
 
-      const token = await getTokenFromClient();
-
-      if (!token) {
-        setError("Failed to get session token. Please try logging in.");
-        toast.error("Failed to get session token. Please try logging in.");
-        setIsLoading(false);
-        return;
-      }
+      // The session cookie from sign-up is authoritative. The JWT is only
+      // needed for Express calls and is fetched lazily by apiFetch, so a
+      // token-fetch hiccup must not abort an otherwise successful signup.
+      await getTokenFromClient().catch(() => undefined);
 
       // Optional profile image: upload through Express/ImgBB, then save URL.
       if (imageFile) {

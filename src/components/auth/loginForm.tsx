@@ -65,13 +65,9 @@ const LoginForm = () => {
         toast.error("Invalid email or password.");
         return;
       }
-      const token = await getTokenFromClient();
-
-      if (!token) {
-        setError("Failed to get session token. Please try again.");
-        toast.error("Failed to get session token. Please try again.");
-        return;
-      }
+      // Session cookie is authoritative; JWT is fetched lazily by apiFetch
+      // for Express calls — never block a valid login on token retrieval.
+      await getTokenFromClient().catch(() => undefined);
 
       toast.success("Logged in successfully.");
       const current = await getCurrentUser().catch(() => null);

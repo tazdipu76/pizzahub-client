@@ -2,6 +2,13 @@
 
 import { headers } from "next/headers";
 import { auth } from "../auth";
+import { ensureMongoConnected } from "../mongo";
+
+// Serverless instances can hold a closed Mongo topology; reopen before any
+// auth DB work (failures surface through Better Auth's own errors).
+async function ensureDb() {
+  await ensureMongoConnected().catch(() => undefined);
+}
 
 interface SignUpProps {
   name: string;
@@ -24,6 +31,7 @@ interface UpdateUserProps {
 }
 
 export async function getCurrentUser() {
+  await ensureDb();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -40,6 +48,7 @@ export const signUp = async ({
   businessName,
 }: SignUpProps) => {
   try {
+    await ensureDb();
     // Only customer/vendor may self-register; the DB hook re-enforces this.
     const safeRole = role === "vendor" ? "vendor" : "customer";
     const userData = await auth.api.signUpEmail({
@@ -66,6 +75,7 @@ export const signUp = async ({
 
 export const signIn = async ({ email, password }: SignInProps) => {
   try {
+    await ensureDb();
     const userData = await auth.api.signInEmail({
       body: {
         email,
@@ -88,6 +98,7 @@ export const signIn = async ({ email, password }: SignInProps) => {
 
 export const signInSocial = async (provider: "github" | "google") => {
   try {
+    await ensureDb();
     const { url } = await auth.api.signInSocial({
       body: {
         provider,
@@ -107,6 +118,7 @@ export const signInSocial = async (provider: "github" | "google") => {
 };
 
 export const signOut = async () => {
+  await ensureDb();
   const result = await auth.api.signOut({
     headers: await headers(),
   });
@@ -124,6 +136,7 @@ export async function updateUser({
   businessName,
 }: UpdateUserProps) {
   try {
+    await ensureDb();
     const requestHeaders = await headers();
 
     const session = await auth.api.getSession({

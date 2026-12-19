@@ -3,12 +3,16 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { dashboardPathForRole } from "./lib/api";
 import { auth } from "./lib/auth";
+import { ensureMongoConnected } from "./lib/mongo";
 
 // Proxy gate: unauthenticated users go to Sign In; authenticated users are
 // bounced to their own role dashboard when they enter another role's area.
 // (Express re-verifies role + ownership on every API call regardless.)
 export const proxy = async (request: NextRequest) => {
-  const session = await auth.api.getSession({ headers: await headers() });
+  await ensureMongoConnected().catch(() => undefined);
+  const session = await auth.api
+    .getSession({ headers: await headers() })
+    .catch(() => null);
   const user = session?.user as { role?: string } | undefined;
   const { pathname } = request.nextUrl;
 
