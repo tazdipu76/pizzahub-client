@@ -1,11 +1,13 @@
-import { BookOpen } from "lucide-react";
+import { Pizza } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "BookNook | Sign Up",
+  title: "PizzaHub | Sign Up",
+  description:
+    "Create your PizzaHub account to order hot & fresh pizza or register your restaurant as a vendor.",
 };
 
 const SignUpPage = () => {
@@ -14,18 +16,18 @@ const SignUpPage = () => {
       {/* Header */}
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
-          <BookOpen className="h-5 w-5" />
+          <Pizza className="h-5 w-5" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           Create Your Account
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Join BookNook for free to add books and borrow your favorite reads.
+          Join PizzaHub to order fresh pizzas or manage your restaurant menu.
         </p>
       </div>
 
       {/* Main Card + Client Component */}
-      <Card className="w-full max-w-[420px] rounded-2xl border bg-card text-card-foreground shadow-xs">
+      <Card className="w-full max-w-105 rounded-2xl border bg-card text-card-foreground shadow-xs">
         <CardContent className="p-6 sm:p-7">
           <SignUpForm />
 
