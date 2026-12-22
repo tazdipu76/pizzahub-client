@@ -1,50 +1,52 @@
-"use client";
-
-import { useCallback, useEffect, useState } from "react";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import AdminShell from "@/components/AdminShell";
-import PendingPizzaRows from "@/components/admin/PendingPizzaRows";
-import { apiFetch, type MenuItem } from "@/lib/api";
+import type { MenuItem } from "@/lib/api";
+import AdminApprovalsClient from "@/components/admin/AdminApprovalsClient";
 
-export default function AdminApprovalsPage() {
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export const metadata: Metadata = {
+  title: "Pizza Approvals",
+};
 
-  const load = useCallback(async () => {
-    try {
-      const mi = await apiFetch<{ items: MenuItem[] }>(
-        "/api/admin/menu?status=pending",
-      );
-      setItems(mi.items);
-      setError("");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load pending pizzas",
-      );
-    } finally {
-      setLoading(false);
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
+
+async function getPendingPizzas(): Promise<{
+  items: MenuItem[];
+  error: string | null;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${API_BASE}/api/admin/menu?status=pending`, {
+      headers: { Cookie: cookieStore.toString() },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return {
+        items: [],
+        error: data?.error || "Failed to load pending pizzas",
+      };
     }
-  }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+    const body = (await res.json()) as { items: MenuItem[] };
+    return { items: body.items ?? [], error: null };
+  } catch (err) {
+    return {
+      items: [],
+      error:
+        err instanceof Error ? err.message : "Failed to load pending pizzas",
+    };
+  }
+}
+
+export default async function AdminApprovalsPage() {
+  const { items, error } = await getPendingPizzas();
 
   return (
     <AdminShell title="Pizza Approvals">
-      {loading ? (
-        <p className="text-muted-foreground">Loading pending pizzas…</p>
-      ) : error ? (
-        <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive">
-          {error}
-        </p>
-      ) : !items.length ? (
-        <div className="rounded-[24px] border bg-card px-6 py-10 text-center text-muted-foreground">
-          No pending pizzas awaiting approval.
-        </div>
-      ) : (
-        <PendingPizzaRows items={items} onChanged={load} />
-      )}
+      <AdminApprovalsClient initialItems={items} initialError={error} />
     </AdminShell>
   );
 }

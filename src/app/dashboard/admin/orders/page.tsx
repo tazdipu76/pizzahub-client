@@ -1,24 +1,48 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import AdminShell from "@/components/AdminShell";
 import { formatAdminDate } from "@/components/admin/PendingPizzaRows";
 import { StatusBadge } from "@/components/DashboardShell";
-import { apiFetch, type Order } from "@/lib/api";
+import type { Order } from "@/lib/api";
 
-export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export const metadata: Metadata = {
+  title: "All Orders",
+};
 
-  useEffect(() => {
-    apiFetch<{ orders: Order[] }>("/api/admin/orders")
-      .then((b) => setOrders(b.orders))
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Failed to load orders"),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
+
+async function getAdminOrders(): Promise<{
+  orders: Order[];
+  error: string | null;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${API_BASE}/api/admin/orders`, {
+      headers: { Cookie: cookieStore.toString() },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return {
+        orders: [],
+        error: data?.error || "Failed to load orders",
+      };
+    }
+
+    const body = (await res.json()) as { orders: Order[] };
+    return { orders: body.orders ?? [], error: null };
+  } catch (err) {
+    return {
+      orders: [],
+      error: err instanceof Error ? err.message : "Failed to load orders",
+    };
+  }
+}
+
+export default async function AdminOrdersPage() {
+  const { orders, error } = await getAdminOrders();
 
   return (
     <AdminShell title="All Orders">
@@ -39,13 +63,7 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-8 text-muted-foreground">
-                    Loading orders…
-                  </td>
-                </tr>
-              ) : !orders.length ? (
+              {!orders.length ? (
                 <tr>
                   <td
                     colSpan={5}

@@ -1,9 +1,15 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import AdminShell from "@/components/AdminShell";
 import { StatusBadge } from "@/components/DashboardShell";
-import { apiFetch, type VendorInfo } from "@/lib/api";
+import type { VendorInfo } from "@/lib/api";
+
+export const metadata: Metadata = {
+  title: "Payment Records",
+};
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
 
 interface Transaction {
   _id: string;
@@ -16,21 +22,37 @@ interface Transaction {
   plan?: string;
 }
 
-export default function AdminPaymentsPage() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+async function getTransactions(): Promise<{
+  transactions: Transaction[];
+  error: string | null;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${API_BASE}/api/admin/transactions`, {
+      headers: { Cookie: cookieStore.toString() },
+      cache: "no-store",
+    });
 
-  useEffect(() => {
-    apiFetch<{ transactions: Transaction[] }>("/api/admin/transactions")
-      .then((b) => setTransactions(b.transactions))
-      .catch((err) =>
-        setError(
-          err instanceof Error ? err.message : "Failed to load payments",
-        ),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return {
+        transactions: [],
+        error: data?.error || "Failed to load payments",
+      };
+    }
+
+    const body = (await res.json()) as { transactions: Transaction[] };
+    return { transactions: body.transactions ?? [], error: null };
+  } catch (err) {
+    return {
+      transactions: [],
+      error: err instanceof Error ? err.message : "Failed to load payments",
+    };
+  }
+}
+
+export default async function AdminPaymentsPage() {
+  const { transactions, error } = await getTransactions();
 
   return (
     <AdminShell title="Payment Records">
@@ -55,13 +77,7 @@ export default function AdminPaymentsPage() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-8 text-muted-foreground">
-                    Loading payment records…
-                  </td>
-                </tr>
-              ) : !transactions.length ? (
+              {!transactions.length ? (
                 <tr>
                   <td
                     colSpan={5}

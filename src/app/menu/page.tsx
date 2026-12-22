@@ -1,71 +1,109 @@
-"use client";
-
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 import MenuCard from "@/components/MenuCard";
-import {
-  API_BASE_URL,
-  CATEGORIES,
-  type MenuItem,
-  type Paginated,
-} from "@/lib/api";
+import MenuFilters from "@/components/MenuFilters";
+import { API_BASE_URL, type MenuItem, type Paginated } from "@/lib/api";
 
-function Skeleton() {
-  return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
-      <div className="aspect-[16/10] animate-pulse bg-muted" />
-      <div className="space-y-3 p-4">
-        <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
-        <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-full animate-pulse rounded bg-muted" />
-        <div className="h-9 w-full animate-pulse rounded bg-muted" />
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "Browse Menu",
+  description:
+    "Approved pizzas from local vendors. Search, filter and sort — all on the server.",
+};
+
+interface BrowsePageProps {
+  searchParams: Promise<{
+    search?: string | string[];
+    category?: string | string[];
+    location?: string | string[];
+    sort?: string | string[];
+    page?: string | string[];
+  }>;
 }
 
-function Browse() {
-  const searchParams = useSearchParams();
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [category, setCategory] = useState(
-    searchParams.get("category") || "all",
-  );
-  const [location, setLocation] = useState(searchParams.get("location") || "");
-  const [sort, setSort] = useState(searchParams.get("sort") || "newest");
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<Paginated<MenuItem> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+function getParam(value: string | string[] | undefined, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const qs = new URLSearchParams({ page: String(page), limit: "12", sort });
-      if (search.trim()) qs.set("search", search.trim());
-      if (category !== "all") qs.set("category", category);
-      if (location.trim()) qs.set("location", location.trim());
-      const res = await fetch(`${API_BASE_URL}/api/menu?${qs.toString()}`);
-      const body = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(body?.error || "Failed to load menu");
-      setData(body);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load menu");
-      setData(null);
-    } finally {
-      setLoading(false);
+async function getMenuData(params: {
+  search: string;
+  category: string;
+  location: string;
+  sort: string;
+  page: number;
+}): Promise<{
+  data: Paginated<MenuItem> | null;
+  error: string | null;
+}> {
+  try {
+    const qs = new URLSearchParams({
+      page: String(params.page),
+      limit: "12",
+      sort: params.sort,
+    });
+    if (params.search.trim()) qs.set("search", params.search.trim());
+    if (params.category !== "all") qs.set("category", params.category);
+    if (params.location.trim()) qs.set("location", params.location.trim());
+
+    const res = await fetch(`${API_BASE_URL}/api/menu?${qs.toString()}`, {
+      cache: "no-store",
+    });
+    const body = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      return {
+        data: null,
+        error: body?.error || "Failed to load menu",
+      };
     }
-  }, [page, sort, search, category, location]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+    return { data: body as Paginated<MenuItem>, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : "Failed to load menu",
+    };
+  }
+}
 
-  const reset = (fn: () => void) => () => {
-    fn();
-    setPage(1);
-  };
+function buildPageHref(
+  params: {
+    search: string;
+    category: string;
+    location: string;
+    sort: string;
+  },
+  targetPage: number,
+) {
+  const qs = new URLSearchParams();
+  if (params.search.trim()) qs.set("search", params.search.trim());
+  if (params.category !== "all") qs.set("category", params.category);
+  if (params.location.trim()) qs.set("location", params.location.trim());
+  if (params.sort !== "newest") qs.set("sort", params.sort);
+  if (targetPage > 1) qs.set("page", String(targetPage));
+
+  const query = qs.toString();
+  return query ? `/menu?${query}` : "/menu";
+}
+
+export default async function BrowsePage({ searchParams }: BrowsePageProps) {
+  const raw = await searchParams;
+  const search = getParam(raw.search);
+  const category = getParam(raw.category, "all");
+  const location = getParam(raw.location);
+  const sort = getParam(raw.sort, "newest");
+  const parsedPage = Number(getParam(raw.page, "1"));
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+  const { data, error } = await getMenuData({
+    search,
+    category,
+    location,
+    sort,
+    page,
+  });
+
+  const retryHref = buildPageHref({ search, category, location, sort }, page);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -77,62 +115,19 @@ function Browse() {
         server.
       </p>
 
-      <div className="mt-6 grid gap-3 rounded-2xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
-        <label className="relative block">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={search}
-            onChange={(e) => reset(() => setSearch(e.target.value))()}
-            placeholder="Search by name…"
-            className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm"
-          />
-        </label>
-        <select
-          value={category}
-          onChange={(e) => reset(() => setCategory(e.target.value))()}
-          className="h-10 rounded-lg border bg-background px-3 text-sm"
-        >
-          <option value="all">All Categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <input
-          value={location}
-          onChange={(e) => reset(() => setLocation(e.target.value))()}
-          placeholder="Filter by location…"
-          className="h-10 rounded-lg border bg-background px-3 text-sm"
-        />
-        <select
-          value={sort}
-          onChange={(e) => reset(() => setSort(e.target.value))()}
-          className="h-10 rounded-lg border bg-background px-3 text-sm"
-        >
-          <option value="newest">Sort: Newest</option>
-          <option value="price_asc">Sort: Price low → high</option>
-          <option value="price_desc">Sort: Price high → low</option>
-        </select>
-      </div>
+      <MenuFilters
+        initialSearch={search}
+        initialCategory={category}
+        initialLocation={location}
+        initialSort={sort}
+      />
 
-      {loading ? (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => {
-            // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders never reorder
-            return <Skeleton key={i} />;
-          })}
-        </div>
-      ) : error ? (
+      {error ? (
         <div className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/10 p-8 text-center text-destructive">
           {error}{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => void load()}
-          >
+          <Link href={retryHref} className="underline">
             Retry
-          </button>
+          </Link>
         </div>
       ) : !data?.items.length ? (
         <div className="mt-8 rounded-2xl border border-dashed bg-card p-12 text-center">
@@ -163,43 +158,45 @@ function Browse() {
           </div>
           {data.totalPages > 1 && (
             <div className="mt-10 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" /> Prev
-              </button>
+              {page <= 1 ? (
+                <span className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm opacity-40">
+                  <ChevronLeft className="h-4 w-4" /> Prev
+                </span>
+              ) : (
+                <Link
+                  href={buildPageHref(
+                    { search, category, location, sort },
+                    page - 1,
+                  )}
+                  className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Prev
+                </Link>
+              )}
+
               <span className="text-sm">
                 Page {data.page} of {data.totalPages}
               </span>
-              <button
-                type="button"
-                disabled={page >= data.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
-              >
-                Next <ChevronRight className="h-4 w-4" />
-              </button>
+
+              {page >= data.totalPages ? (
+                <span className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm opacity-40">
+                  Next <ChevronRight className="h-4 w-4" />
+                </span>
+              ) : (
+                <Link
+                  href={buildPageHref(
+                    { search, category, location, sort },
+                    page + 1,
+                  )}
+                  className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </Link>
+              )}
             </div>
           )}
         </>
       )}
     </div>
-  );
-}
-
-export default function BrowsePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-muted-foreground">
-          Loading menu…
-        </div>
-      }
-    >
-      <Browse />
-    </Suspense>
   );
 }

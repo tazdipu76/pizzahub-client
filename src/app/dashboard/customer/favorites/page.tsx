@@ -1,43 +1,49 @@
-"use client";
-
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import DashboardShell from "@/components/DashboardShell";
-import MenuCard from "@/components/MenuCard";
-import { Button } from "@/components/ui/button";
-import { apiFetch, type MenuItem } from "@/lib/api";
+import FavoritesClient from "@/components/FavoritesClient";
+import type { MenuItem } from "@/lib/api";
 
-export default function FavoritesPage() {
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export const metadata: Metadata = {
+  title: "My Favorites",
+};
 
-  const load = async () => {
-    try {
-      const body = await apiFetch<{ items: MenuItem[] }>("/api/favorites");
-      setItems(body.items);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load favorites");
-    } finally {
-      setLoading(false);
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
+
+async function getFavorites(): Promise<{
+  items: MenuItem[];
+  error: string | null;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${API_BASE}/api/favorites`, {
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return {
+        items: [],
+        error: data?.error || "Failed to load favorites",
+      };
     }
-  };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: favorites load once on mount
-  useEffect(() => {
-    void load();
-  }, []);
+    const body = (await res.json()) as { items: MenuItem[] };
+    return { items: body.items ?? [], error: null };
+  } catch (err) {
+    return {
+      items: [],
+      error: err instanceof Error ? err.message : "Failed to load favorites",
+    };
+  }
+}
 
-  const remove = async (id: string) => {
-    try {
-      await apiFetch(`/api/favorites/${id}`, { method: "POST" });
-      toast.success("Removed from favorites");
-      void load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
-    }
-  };
+export default async function FavoritesPage() {
+  const { items, error } = await getFavorites();
 
   return (
     <DashboardShell
@@ -50,41 +56,7 @@ export default function FavoritesPage() {
         { href: "/profile", label: "Profile Settings" },
       ]}
     >
-      {loading ? (
-        <p className="text-muted-foreground">Loading favorites…</p>
-      ) : error ? (
-        <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive">
-          {error}
-        </p>
-      ) : !items.length ? (
-        <div className="rounded-2xl border border-dashed bg-card p-10 text-center">
-          <p className="font-semibold">No favorites yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tap “Save to favorites” on any pizza detail page.
-          </p>
-          <Link
-            href="/menu"
-            className="mt-2 inline-block font-semibold text-primary underline"
-          >
-            Browse Menu
-          </Link>
-        </div>
-      ) : (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((item) => (
-            <div key={item._id}>
-              <MenuCard item={item} />
-              <Button
-                variant="outline"
-                className="mt-2 w-full"
-                onClick={() => void remove(item._id)}
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
+      <FavoritesClient initialItems={items} initialError={error} />
     </DashboardShell>
   );
 }
