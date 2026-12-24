@@ -82,51 +82,61 @@ export default function AdminShell({
 
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[280px_1fr] lg:px-8">
-      <aside className="rounded-[28px] border bg-card p-3 lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)] lg:flex-col lg:min-h-[400px]">
-        <nav className="grid grid-cols-2 gap-1 min-[480px]:grid-cols-3 lg:flex lg:flex-col lg:overflow-visible">
-          {LINKS.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={`flex min-w-0 items-center gap-2 rounded-full px-3 py-2.5 text-sm transition-colors sm:px-4 lg:gap-3 ${
-                isActive(href)
-                  ? "bg-[#d9e021] font-bold text-black shadow-sm"
-                  : "font-medium text-foreground/80 hover:bg-muted"
-              }`}
-            >
-              <Icon className="size-[18px] shrink-0" />
-              <span className="truncate">{label}</span>
-            </Link>
-          ))}
+      <aside className="rounded-3xl border border-border bg-card p-3 shadow-sm lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)] lg:flex-col lg:min-h-[400px]">
+        {/* Navigation Links */}
+        <nav className="grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-3 lg:flex lg:flex-col lg:overflow-visible">
+          {LINKS.map(({ href, label, icon: Icon }) => {
+            const active = isActive(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`group flex min-w-0 items-center gap-2 rounded-2xl px-3 py-2.5 text-sm transition-all duration-200 sm:px-3.5 lg:gap-3 ${
+                  active
+                    ? "bg-brand-gradient font-semibold text-primary-foreground shadow-sm"
+                    : "font-medium text-foreground/80 hover:bg-brand-light hover:text-brand"
+                }`}
+              >
+                <Icon
+                  className={`size-[18px] shrink-0 transition-transform duration-200 ${
+                    active ? "" : "group-hover:scale-105"
+                  }`}
+                />
+                <span className="truncate">{label}</span>
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="mt-3 flex items-center gap-3 rounded-[24px] bg-[#dcebd6] p-3 lg:mt-auto lg:block lg:w-full lg:flex-col lg:items-start">
-          <div className="flex min-w-0 items-center gap-3 w-full">
+        {/* Bottom Admin Profile & Logout Card */}
+        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-brand/15 bg-brand-light/60 p-3 dark:bg-brand-light/40 lg:mt-auto lg:w-full lg:flex-col lg:items-start">
+          <div className="flex w-full min-w-0 items-center gap-3">
             {user?.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.image}
-                alt=""
-                className="h-11 w-11 shrink-0 rounded-full object-cover"
+                alt={displayName}
+                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-background shadow-sm"
               />
             ) : (
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-950 text-sm font-bold text-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-sm font-bold text-primary-foreground ring-2 ring-background shadow-sm">
                 {initials || "AD"}
               </span>
             )}
             <div className="min-w-0">
-              <span className="block truncate text-sm font-bold">
+              <span className="block truncate text-sm font-bold text-foreground">
                 {displayName}
               </span>
-              <span className="block text-xs text-muted-foreground truncate">
+              <span className="block truncate text-xs font-medium text-brand">
                 {roleLabel === "ADMIN" ? "Admin" : roleLabel}
               </span>
             </div>
           </div>
+
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="ml-auto shrink-0 flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-red-600 shadow-sm transition-colors hover:bg-red-50 lg:ml-0 lg:w-full lg:mt-3"
+            className="ml-auto flex shrink-0 items-center justify-center gap-2 rounded-xl border border-destructive/20 bg-card px-4 py-2 text-sm font-semibold text-destructive shadow-xs transition-all duration-200 hover:bg-destructive hover:text-white active:scale-[0.98] lg:ml-0 lg:mt-3 lg:w-full"
           >
             <LogOut className="size-4" />
             <span className="hidden sm:inline">Logout</span>
@@ -134,16 +144,20 @@ export default function AdminShell({
         </div>
       </aside>
 
+      {/* Main Content Area */}
       <section className="min-w-0 break-words">
-        <header className="mb-6">
-          <h1 className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <header className="mb-6 border-b border-border/70 pb-4">
+          <h1 className="break-words text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground break-words">
-            {displayName} ·{" "}
-            {(user?.role || "admin").toLowerCase() === "admin"
-              ? "Admin"
-              : (user?.role ?? "admin")}
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground break-words">
+            <span>{displayName}</span>
+            <span className="text-border">•</span>
+            <span className="inline-flex items-center rounded-full bg-brand-light px-2.5 py-0.5 text-xs font-semibold text-brand">
+              {(user?.role || "admin").toLowerCase() === "admin"
+                ? "Admin"
+                : (user?.role ?? "admin")}
+            </span>
           </p>
         </header>
         {children}
