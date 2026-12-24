@@ -152,11 +152,8 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
         </Label>
        {!editing && (
   <Input
-    id="image"
-    type="file"
-    accept="image/jpeg,image/png,image/webp,image/gif"
-    required={!editing}
-    onChange={(e) => onImage(e.target.files?.[0] ?? null)}
+            id="image"
+            
     className="h-auto w-full min-w-0 cursor-pointer py-1.5 text-xs sm:text-sm text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap file:mr-2 sm:file:mr-4 file:px-3 sm:file:px-4 file:py-1.5 sm:file:py-2 file:rounded-full file:border-0 file:text-xs sm:file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
   />
 )}
