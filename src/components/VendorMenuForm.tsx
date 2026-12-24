@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiFetch, CATEGORIES, type MenuItem } from "@/lib/api";
+import { prepareImageForUpload } from "@/lib/upload-imgbb";
 
 export default function VendorMenuForm({ item }: { item?: MenuItem }) {
   const router = useRouter();
@@ -57,7 +58,7 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
         form.append("description", description);
         form.append("price", price);
         form.append("location", location);
-        form.append("image", imageFile);
+        form.append("image", await prepareImageForUpload(imageFile));
         await apiFetch("/api/vendor/menu", { method: "POST", body: form });
         toast.success(
           "Menu item submitted — it will appear once an admin approves it.",

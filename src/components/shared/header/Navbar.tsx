@@ -1,19 +1,29 @@
 import { Pizza } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { auth } from "@/lib/auth"; // আপনার better-auth server instance path অনুযায়ী ঠিক করুন
 import { dashboardPathForRole } from "@/lib/api";
+import { auth } from "@/lib/auth"; // আপনার better-auth server instance path অনুযায়ী ঠিক করুন
+import { ensureMongoConnected } from "@/lib/mongo";
 import DesktopUserMenu from "./DesktopUserMenu";
 import MobileNavMenu from "./MobileNavMenu";
 import NavLinks from "./NavLinks";
 import type { NavUser } from "./nav-items";
 import ThemeToggle from "./ThemeToggle";
 
-
 export default async function Navbar() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  await ensureMongoConnected().catch(() => undefined);
+  // Server-side session with the cookie cache disabled: the cached JWT
+  // cookie can hold a stale user (e.g. image added after login) for up to
+  // 7 days, which made the profile dropdown avatar missing/broken. Reading
+  // fresh from the DB here makes name/avatar/role always current. This
+  // server-rendered user is the ONLY identity source for the dropdown
+  // menus below — they do not re-derive identity on the client.
+  const session = await auth.api
+    .getSession({
+      headers: await headers(),
+      query: { disableCookieCache: true },
+    })
+    .catch(() => null);
 
   const user = (session?.user as NavUser | undefined) ?? null;
   const dashboard = dashboardPathForRole(user?.role ?? undefined);

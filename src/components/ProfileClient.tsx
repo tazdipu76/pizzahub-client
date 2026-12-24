@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateUser } from "@/lib/actions/auth-actions";
 import { apiFetch } from "@/lib/api";
+import { prepareImageForUpload } from "@/lib/upload-imgbb";
 
 export interface ProfileUser {
   name?: string;
@@ -47,8 +48,9 @@ export default function ProfileClient({ initialUser }: ProfileClientProps) {
     try {
       let imageUrl: string | undefined;
       if (imageFile) {
+        const prepared = await prepareImageForUpload(imageFile);
         const form = new FormData();
-        form.append("image", imageFile);
+        form.append("image", prepared);
         const uploaded = await apiFetch<{ url: string }>("/api/uploads/image", {
           method: "POST",
           body: form,

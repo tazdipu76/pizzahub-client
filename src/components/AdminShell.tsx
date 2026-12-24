@@ -83,12 +83,12 @@ export default function AdminShell({
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[280px_1fr] lg:px-8">
       <aside className="rounded-[28px] border bg-card p-3 lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)] lg:flex-col">
-        <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+        <nav className="grid grid-cols-2 gap-1 min-[480px]:grid-cols-3 lg:flex lg:flex-col lg:overflow-visible">
           {LINKS.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 text-sm transition-colors ${
+              className={`flex min-w-0 items-center gap-2 rounded-full px-3 py-2.5 text-sm transition-colors sm:px-4 lg:gap-3 ${
                 isActive(href)
                   ? "bg-[#d9e021] font-bold text-black shadow-sm"
                   : "font-medium text-foreground/80 hover:bg-muted"
@@ -100,7 +100,7 @@ export default function AdminShell({
           ))}
         </nav>
 
-        <div className="mt-4 rounded-[24px] bg-[#dcebd6] p-3 lg:mt-auto">
+        <div className="mt-3 flex items-center gap-3 rounded-[24px] bg-[#dcebd6] p-3 lg:mt-auto lg:block">
           <div className="flex min-w-0 items-center gap-3">
             {user?.image ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -126,7 +126,7 @@ export default function AdminShell({
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-bold text-red-600 shadow-sm transition-colors hover:bg-red-50"
+            className="ml-auto flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-red-600 shadow-sm transition-colors hover:bg-red-50 lg:ml-0 lg:mt-3 lg:w-full"
           >
             <LogOut className="size-4" />
             Logout
@@ -136,7 +136,9 @@ export default function AdminShell({
 
       <section className="min-w-0">
         <header className="mb-6">
-          <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+          <h1 className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {title}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {displayName} ·{" "}
             {(user?.role || "admin").toLowerCase() === "admin"

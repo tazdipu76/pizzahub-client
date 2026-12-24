@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { auth } from "../auth";
+import { getMongoDb } from "../db";
 import { ensureMongoConnected } from "../mongo";
 
 // Serverless instances can hold a closed Mongo topology; reopen before any
@@ -60,7 +61,7 @@ export const signUp = async ({
         role: safeRole,
         businessName:
           safeRole === "vendor" ? businessName?.trim() || undefined : undefined,
-        callbackURL: "/",
+        callbackURL: "/dashboard",
       },
     });
 
@@ -76,12 +77,20 @@ export const signUp = async ({
 export const signIn = async ({ email, password }: SignInProps) => {
   try {
     await ensureDb();
+    const db = await getMongoDb();
+    const existing = await db
+      .collection("user")
+      .findOne({ email: email.trim().toLowerCase() });
+    if (existing?.isBlocked) {
+      throw new Error("Your account has been blocked. Please contact support.");
+    }
+
     const userData = await auth.api.signInEmail({
       body: {
         email,
         password,
         rememberMe: true,
-        callbackURL: "/",
+        callbackURL: "/dashboard",
       },
     });
 
@@ -102,7 +111,7 @@ export const signInSocial = async (provider: "github" | "google") => {
     const { url } = await auth.api.signInSocial({
       body: {
         provider,
-        callbackURL: "/",
+        callbackURL: "/dashboard",
       },
     });
 

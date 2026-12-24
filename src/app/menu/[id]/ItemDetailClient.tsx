@@ -25,10 +25,24 @@ interface Review {
   createdAt?: string;
 }
 
-export default function ItemDetailClient({ id }: { id: string }) {
+export default function ItemDetailClient({
+  id,
+  initialUser = null,
+}: {
+  id: string;
+  // Session user resolved on the server (see page.tsx). The client session
+  // hook below is only a fallback — it must never downgrade a server-known
+  // signed-in user to "Sign in to Order" while pending/failed to load.
+  initialUser?: { name?: string; role?: string } | null;
+}) {
   const router = useRouter();
-  const { data: session } = authClient.useSession();
-  const user = session?.user as { role?: string; name?: string } | undefined;
+  const { data: session, isPending } = authClient.useSession();
+  const clientUser = session?.user as
+    | { role?: string; name?: string }
+    | undefined;
+  const user = initialUser ?? clientUser;
+  const signedIn = Boolean(user);
+  const sessionPending = isPending && !signedIn;
   const [item, setItem] = useState<MenuItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -81,7 +95,7 @@ export default function ItemDetailClient({ id }: { id: string }) {
 
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session?.user) {
+    if (!signedIn) {
       router.push(`/login?callbackUrl=/menu/${id}`);
       return;
     }
@@ -173,8 +187,8 @@ export default function ItemDetailClient({ id }: { id: string }) {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="grid gap-10 lg:grid-cols-2">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <div className="grid gap-6 sm:gap-10 lg:grid-cols-2">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -201,10 +215,10 @@ export default function ItemDetailClient({ id }: { id: string }) {
           <p className="text-sm font-semibold uppercase tracking-wide text-primary">
             {item.category}
           </p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <h1 className="mt-1 break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
             {item.itemName}
           </h1>
-          <p className="mt-3 flex items-center gap-2 text-muted-foreground">
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-muted-foreground">
             <MapPin className="h-4 w-4" /> {item.location} • by {vendorName}
           </p>
           <p className="mt-4 text-3xl font-extrabold text-primary">
@@ -276,7 +290,13 @@ export default function ItemDetailClient({ id }: { id: string }) {
                 confirmed by the server.
               </p>
             </form>
-          ) : session?.user ? (
+          ) : sessionPending ? (
+            <div className="mt-6">
+              <Button disabled aria-busy="true" className="w-full sm:w-auto">
+                Checking your session…
+              </Button>
+            </div>
+          ) : signedIn ? (
             <p className="mt-6 rounded-xl border bg-muted/50 p-4 text-sm text-muted-foreground">
               You are signed in as a {user?.role || "user"}. Only customer
               accounts can place orders.

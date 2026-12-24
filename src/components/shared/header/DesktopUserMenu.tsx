@@ -17,8 +17,17 @@ export default function DesktopUserMenu({
   initialUser,
   dashboardPath,
 }: DesktopUserMenuProps) {
-  const { data } = authClient.useSession();
-  const user = (data?.user as NavUser | undefined) ?? initialUser;
+  // SSR-managed identity: `initialUser` is resolved on the server in
+  // Navbar (fresh DB session, cache disabled) and passed in as a prop.
+  // The client session hook is intentionally NOT used for identity here —
+  // a pending/stale client session previously overrode the server avatar
+  // and left the dropdown with a broken or missing profile image.
+  const user = initialUser;
+  // Only real http(s) URLs can be a persisted avatar; anything else
+  // (blob:, relative paths, stale junk) falls back to initials.
+  const avatarSrc =
+    user?.image && /^https?:\/\//i.test(user.image) ? user.image : null;
+  const [imgError, setImgError] = useState(false);
 
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -71,12 +80,15 @@ export default function DesktopUserMenu({
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-2 rounded-full border bg-background py-1 pl-1 pr-2 hover:bg-muted"
       >
-        {user.image ? (
+        {avatarSrc && !imgError ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={user.image}
+            key={avatarSrc}
+            src={avatarSrc}
             alt=""
-            className="h-8 w-8 rounded-full object-cover"
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+            className="h-8 w-8 shrink-0 rounded-full object-cover"
           />
         ) : (
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
@@ -93,14 +105,31 @@ export default function DesktopUserMenu({
 
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border bg-popover shadow-lg">
-          <div className="border-b px-4 py-3">
-            <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
-            <p className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium capitalize text-primary">
-              {user.role || "customer"}
-            </p>
+          <div className="flex items-center gap-3 border-b px-4 py-3">
+            {avatarSrc && !imgError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={avatarSrc}
+                src={avatarSrc}
+                alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="h-10 w-10 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                {(user.name || user.email || "P")[0]?.toUpperCase()}
+              </span>
+            )}
+            <span className="min-w-0">
+              <p className="truncate text-sm font-semibold">{user.name}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </p>
+              <p className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium capitalize text-primary">
+                {user.role || "customer"}
+              </p>
+            </span>
           </div>
           <Link
             href={dashboardPath}

@@ -229,6 +229,10 @@
 
   body {
     @apply bg-background text-foreground;
+    /* Prevent any stray decorative element from causing horizontal
+       scrolling on small screens. `clip` (unlike `hidden`) does not
+       break position: sticky for the navbar. */
+    overflow-x: clip;
     font-feature-settings:
       "rlig" 1,
       "calt" 1;

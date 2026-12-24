@@ -12,8 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { signInSocial, signUp } from "@/lib/actions/auth-actions";
 import { apiFetch, dashboardPathForRole } from "@/lib/api";
-import { getTokenFromClient } from "@/lib/getTokenClient";
-import { isValidImageUrl, uploadToImgBB } from "@/lib/upload-imgbb";
+import { isValidImageUrl, prepareImageForUpload } from "@/lib/upload-imgbb";
 
 type SignUpFormData = {
   name: string;
@@ -166,6 +165,22 @@ const SignUpForm = () => {
 
     updateField("isLoading", true);
 
+    // Validate/compress the image *before* creating the account, so an
+    // unsupported or oversized photo fails visibly here instead of being
+    // silently dropped after the account already exists.
+    let preparedImage: File | null = null;
+    if (formData.imageFile) {
+      try {
+        preparedImage = await prepareImageForUpload(formData.imageFile);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "This image cannot be uploaded.";
+        setFormData((prev) => ({ ...prev, error: message, isLoading: false }));
+        toast.error(message);
+        return;
+      }
+    }
+
     try {
       const res = await signUp({
         name: trimmedName,
@@ -186,17 +201,34 @@ const SignUpForm = () => {
         return;
       }
 
-      // Session cookie is authoritative; JWT is fetched lazily by apiFetch.
-      await getTokenFromClient().catch(() => undefined);
-
       let finalImageUrl = "";
-      if (formData.imageFile) {
-        try {
-          finalImageUrl = await uploadToImgBB(formData.imageFile);
-        } catch {
-          toast(
-            "Account created, but ImgBB image upload failed. You can add one in Profile Settings.",
+      if (preparedImage) {
+        // Upload through the authenticated Express endpoint so the ImgBB
+        // key stays server-only. Retry once: right after signup the session
+        // cookie/token can take a moment to settle, and a first 401 must
+        // not lose the image. Real errors are surfaced, never swallowed.
+        const attemptUpload = async () => {
+          const form = new FormData();
+          form.append("image", preparedImage as File);
+          const uploaded = await apiFetch<{ url: string }>(
+            "/api/uploads/image",
+            { method: "POST", body: form },
           );
+          return uploaded.url;
+        };
+        try {
+          finalImageUrl = await attemptUpload();
+        } catch (firstErr) {
+          try {
+            await new Promise((r) => setTimeout(r, 700));
+            finalImageUrl = await attemptUpload();
+          } catch {
+            const message =
+              firstErr instanceof Error ? firstErr.message : "upload failed";
+            toast(
+              `Account created, but image upload failed (${message}). You can add one in Profile Settings.`,
+            );
+          }
         }
       } else if (trimmedImageUrl) {
         finalImageUrl = trimmedImageUrl;

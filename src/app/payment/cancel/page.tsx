@@ -10,8 +10,8 @@ export default function PaymentCancelPage() {
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center p-6 text-center">
       <h1 className="text-2xl font-bold">Checkout Cancelled</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        No charge was made. You can upgrade to Lifetime Premium anytime from
-        your dashboard.
+        No charge was made. You can upgrade to Premium anytime from your
+        dashboard.
       </p>
       <Link
         href="/dashboard/vendor"

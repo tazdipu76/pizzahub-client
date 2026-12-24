@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import PendingPizzaRows from "@/components/admin/PendingPizzaRows";
 import { StatCard } from "@/components/DashboardShell";
+import SimpleBarChart from "@/components/SimpleBarChart";
 import { apiFetch, type MenuItem } from "@/lib/api";
 
 interface Overview {
   totalUsers: number;
   totalVendors: number;
   totalCustomers: number;
+  totalAdmins?: number;
   totalPremiumVendors: number;
   totalMenuItems: number;
   pendingMenuItems: number;
@@ -77,6 +79,40 @@ export default function AdminOverviewPage() {
                 label="Orders"
                 value={overview.totalOrders}
                 hint={`Pending ${overview.pendingOrders} · Completed ${overview.completedOrders}`}
+              />
+              <StatCard label="Admins" value={overview.totalAdmins ?? 0} />
+              <StatCard
+                label="Transactions"
+                value={overview.totalTransactions}
+                hint="Verified Stripe payments"
+              />
+            </div>
+
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
+              <SimpleBarChart
+                title="Users by role"
+                data={[
+                  { label: "Customers", value: overview.totalCustomers },
+                  { label: "Vendors", value: overview.totalVendors },
+                  {
+                    label: "Premium vendors",
+                    value: overview.totalPremiumVendors,
+                  },
+                  { label: "Admins", value: overview.totalAdmins ?? 0 },
+                ]}
+              />
+              <SimpleBarChart
+                title="Orders & menu"
+                data={[
+                  { label: "Total orders", value: overview.totalOrders },
+                  { label: "Pending orders", value: overview.pendingOrders },
+                  { label: "Accepted orders", value: overview.completedOrders },
+                  { label: "Menu items", value: overview.totalMenuItems },
+                  {
+                    label: "Pending approval",
+                    value: overview.pendingMenuItems,
+                  },
+                ]}
               />
             </div>
 

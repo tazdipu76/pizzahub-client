@@ -17,8 +17,13 @@ export default function MobileNavMenu({
   initialUser,
   dashboardPath,
 }: MobileNavMenuProps) {
-  const { data } = authClient.useSession();
-  const user = (data?.user as NavUser | undefined) ?? initialUser;
+  // SSR-managed identity (see DesktopUserMenu): server prop only, never
+  // the client session hook — keeps the mobile avatar/name in sync with
+  // the server-rendered Navbar.
+  const user = initialUser;
+  const avatarSrc =
+    user?.image && /^https?:\/\//i.test(user.image) ? user.image : null;
+  const [imgError, setImgError] = useState(false);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
@@ -62,6 +67,31 @@ export default function MobileNavMenu({
 
             {user ? (
               <>
+                <div className="flex items-center gap-3 rounded-lg px-3 py-2">
+                  {avatarSrc && !imgError ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={avatarSrc}
+                      src={avatarSrc}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgError(true)}
+                      className="h-9 w-9 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                      {(user.name || user.email || "P")[0]?.toUpperCase()}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">
+                      {user.name || user.email}
+                    </span>
+                    <span className="block text-xs capitalize text-muted-foreground">
+                      {user.role || "customer"}
+                    </span>
+                  </span>
+                </div>
                 <Link
                   href={dashboardPath}
                   onClick={() => setMobileOpen(false)}

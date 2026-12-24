@@ -48,6 +48,8 @@ export default async function NewMenuItemPage() {
         { href: "/dashboard/vendor", label: "Overview & My Menu" },
         { href: "/dashboard/vendor/menu/new", label: "Add Menu Item" },
         { href: "/dashboard/vendor/orders", label: "Customer Orders" },
+        { href: "/dashboard/vendor/subscription", label: "Subscription" },
+        { href: "/dashboard/vendor/subscription", label: "Subscription" },
         { href: "/profile", label: "Profile Settings" },
       ]}
     >

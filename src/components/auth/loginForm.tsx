@@ -1,4 +1,3 @@
-
 "use client";
 
 import { BookOpen } from "lucide-react";
@@ -32,7 +31,11 @@ const LoginForm = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    searchParams.get("blocked") === "1"
+      ? "Your account has been blocked. Please contact support."
+      : "",
+  );
 
   // Social Authentication
   const handleSocialAuth = async (provider: "google" | "github") => {

@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import CustomerDashboardClient, {
   type OrderCounts,
 } from "@/components/CustomerDashboardClient";
 import DashboardShell from "@/components/DashboardShell";
 import type { Order } from "@/lib/api";
+import { getServerHeaders } from "@/lib/server-api";
 
 export const metadata: Metadata = {
   title: "Customer Dashboard",
 };
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
 
 const EMPTY_COUNTS: OrderCounts = {
   total: 0,
@@ -25,11 +25,15 @@ async function getMyOrders(): Promise<{
   orders: Order[];
   counts: OrderCounts;
   error: string | null;
+  token: string | null;
 }> {
+  const tokenRes = await getServerHeaders();
+  if (!tokenRes.token)
+    return { orders: [], counts: EMPTY_COUNTS, error: null, token: null };
+
   try {
-    const cookieStore = await cookies();
     const res = await fetch(`${API_BASE}/api/orders/my`, {
-      headers: { Cookie: cookieStore.toString() },
+      headers: tokenRes.headers,
       cache: "no-store",
     });
 
@@ -39,6 +43,7 @@ async function getMyOrders(): Promise<{
         orders: [],
         counts: EMPTY_COUNTS,
         error: data?.error || "Failed to load orders",
+        token: tokenRes.token,
       };
     }
 
@@ -50,18 +55,22 @@ async function getMyOrders(): Promise<{
       orders: body.orders ?? [],
       counts: body.counts ?? EMPTY_COUNTS,
       error: null,
+      token: tokenRes.token,
     };
   } catch (err) {
     return {
       orders: [],
       counts: EMPTY_COUNTS,
       error: err instanceof Error ? err.message : "Failed to load orders",
+      token: tokenRes.token,
     };
   }
 }
 
 export default async function CustomerDashboardPage() {
-  const { orders, counts, error } = await getMyOrders();
+  const { orders, counts, error, token } = await getMyOrders();
+
+  if (!token) redirect("/login?callbackUrl=/dashboard/customer");
 
   return (
     <DashboardShell

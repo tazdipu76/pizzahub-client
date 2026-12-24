@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { StatCard, StatusBadge } from "@/components/DashboardShell";
+import SimpleBarChart from "@/components/SimpleBarChart";
 import { Button } from "@/components/ui/button";
 import { apiFetch, FALLBACK_IMAGE, type Order } from "@/lib/api";
 
@@ -57,6 +58,18 @@ export default function CustomerDashboardClient({
         <StatCard label="Pending" value={counts.pending} />
         <StatCard label="Accepted" value={counts.accepted} />
         <StatCard label="Rejected" value={counts.rejected} />
+      </div>
+
+      <div className="mt-6">
+        <SimpleBarChart
+          title="My orders by status"
+          data={[
+            { label: "Pending", value: counts.pending },
+            { label: "Accepted", value: counts.accepted },
+            { label: "Rejected", value: counts.rejected },
+            { label: "Cancelled", value: counts.cancelled },
+          ]}
+        />
       </div>
 
       <h2 className="mt-8 text-lg font-bold">My Orders</h2>

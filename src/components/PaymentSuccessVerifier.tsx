@@ -34,7 +34,7 @@ export default function PaymentSuccessVerifier({
         });
         if (!cancelled) {
           setStatus("success");
-          setMessage("Payment confirmed — Lifetime Premium is now active.");
+          setMessage("Payment confirmed — Premium is now active.");
         }
       } catch (err) {
         if (!cancelled) {
@@ -97,6 +97,3 @@ export default function PaymentSuccessVerifier({
     </div>
   );
 }
-
-
-

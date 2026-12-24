@@ -5,25 +5,8 @@ import toast from "react-hot-toast";
 import { StatusBadge } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { FALLBACK_IMAGE, type MenuItem } from "@/lib/api";
+import { formatAdminDate, vendorDisplayName } from "@/lib/format-date";
 import { setMenuStatus } from "./menuActions";
-
-export function formatAdminDate(value?: string) {
-  if (!value) return "";
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-export function vendorDisplayName(item: MenuItem) {
-  return (
-    item.vendor?.businessName ||
-    item.vendor?.name ||
-    item.vendorName ||
-    "Vendor"
-  );
-}
 
 /**
  * Pending-pizza rows in the approvals reference style: one card table with

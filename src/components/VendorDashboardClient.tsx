@@ -7,6 +7,7 @@ import DashboardShell, {
   StatCard,
   StatusBadge,
 } from "@/components/DashboardShell";
+import SimpleBarChart from "@/components/SimpleBarChart";
 import { Button } from "@/components/ui/button";
 import { apiFetch, type MenuItem } from "@/lib/api";
 
@@ -118,6 +119,7 @@ export default function VendorDashboardClient({
       ? [{ href: "/dashboard/vendor/menu/new", label: "Add Menu Item" }]
       : []),
     { href: "/dashboard/vendor/orders", label: "Customer Orders" },
+    { href: "/dashboard/vendor/subscription", label: "Subscription" },
     { href: "/profile", label: "Profile Settings" },
   ];
 
@@ -156,7 +158,7 @@ export default function VendorDashboardClient({
           value={stats?.isPremium ? "Premium" : "Free"}
           hint={
             stats?.lifetimePremium
-              ? "Lifetime Premium — no expiration"
+              ? "Legacy Lifetime Premium — no expiration"
               : stats?.subscriptionExpiresAt
                 ? `Expires ${new Date(stats.subscriptionExpiresAt).toLocaleDateString()}`
                 : undefined
@@ -164,24 +166,42 @@ export default function VendorDashboardClient({
         />
       </div>
 
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <SimpleBarChart
+          title="Menu items"
+          data={[
+            { label: "Total", value: stats?.totalItems ?? 0 },
+            { label: "Active", value: stats?.activeItems ?? 0 },
+            { label: "Pending approval", value: stats?.pendingItems ?? 0 },
+          ]}
+        />
+        <SimpleBarChart
+          title="Orders"
+          data={[
+            { label: "Pending", value: stats?.pendingOrders ?? 0 },
+            { label: "Accepted", value: stats?.acceptedOrders ?? 0 },
+          ]}
+        />
+      </div>
+
       <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
         <div className="flex-1">
           <p className="font-bold">
             {stats?.isPremium
-              ? "Lifetime Premium active — no expiration"
+              ? stats?.lifetimePremium
+                ? "Legacy Lifetime Premium active — no expiration"
+                : `Premium active${stats?.subscriptionExpiresAt ? ` until ${new Date(stats.subscriptionExpiresAt).toLocaleDateString()}` : ""}`
               : `Free plan — ${activeItems} of ${FREE_PLAN_ACTIVE_LIMIT} active items used`}
           </p>
           <p className="text-sm text-muted-foreground">
             {stats?.isPremium
               ? "You can add pizzas without any creation limit."
-              : `Free vendors can have up to ${FREE_PLAN_ACTIVE_LIMIT} active pizzas. Upgrade to Lifetime Premium with a one-time payment for unlimited items.`}
+              : `Free vendors can have up to ${FREE_PLAN_ACTIVE_LIMIT} active pizzas. Upgrade to Premium for unlimited items.`}
           </p>
         </div>
         {!stats?.isPremium && (
           <Button onClick={upgrade} disabled={upgrading}>
-            {upgrading
-              ? "Opening Stripe…"
-              : "Upgrade to Lifetime Premium (one-time payment)"}
+            {upgrading ? "Opening Stripe…" : "Upgrade to Premium"}
           </Button>
         )}
         {canAddItem ? (

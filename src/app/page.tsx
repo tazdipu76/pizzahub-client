@@ -68,7 +68,7 @@ export default async function Home() {
                 Create Account
               </Link>
             </div>
-            <dl className="mt-8 flex gap-8 text-sm">
+            <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-4 text-sm">
               <div>
                 <dt className="text-muted-foreground">Categories</dt>
                 <dd className="text-xl font-bold">6</dd>

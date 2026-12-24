@@ -1,30 +1,38 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
-import type { MenuItem } from "@/lib/api";
 import AdminPizzasClient from "@/components/admin/AdminPizzasClient";
+import type { MenuItem } from "@/lib/api";
+import { getServerHeaders } from "@/lib/server-api";
 
 export const metadata: Metadata = {
   title: "All Pizzas",
 };
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "";
 
 interface AdminPizzasPageProps {
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    search?: string | string[];
+  }>;
 }
 
 const VALID_STATUSES = new Set(["all", "pending", "approved", "rejected"]);
 
-async function getAdminPizzas(status: string): Promise<{
+async function getAdminPizzas(
+  status: string,
+  search: string,
+  tokenRes: Awaited<ReturnType<typeof getServerHeaders>>,
+): Promise<{
   items: MenuItem[];
   error: string | null;
 }> {
   try {
-    const cookieStore = await cookies();
-    const res = await fetch(`${API_BASE}/api/admin/menu?status=${status}`, {
-      headers: { Cookie: cookieStore.toString() },
+    const qs = new URLSearchParams({ status });
+    if (search.trim()) qs.set("search", search.trim());
+    const res = await fetch(`${API_BASE}/api/admin/menu?${qs.toString()}`, {
+      headers: tokenRes.headers,
       cache: "no-store",
     });
 
@@ -50,17 +58,21 @@ export default async function AdminPizzasPage({
   searchParams,
 }: AdminPizzasPageProps) {
   const params = await searchParams;
-  const rawStatus =
-    typeof params.status === "string" ? params.status : "all";
+  const rawStatus = typeof params.status === "string" ? params.status : "all";
   const menuStatus = VALID_STATUSES.has(rawStatus) ? rawStatus : "all";
+  const search = typeof params.search === "string" ? params.search : "";
 
-  const { items, error } = await getAdminPizzas(menuStatus);
+  const tokenRes = await getServerHeaders();
+  if (!tokenRes.token) redirect("/login?callbackUrl=/dashboard/admin/pizzas");
+
+  const { items, error } = await getAdminPizzas(menuStatus, search, tokenRes);
 
   return (
     <AdminShell title="All Pizzas">
       <AdminPizzasClient
         initialItems={items}
         initialStatus={menuStatus}
+        initialSearch={search}
         initialError={error}
       />
     </AdminShell>
