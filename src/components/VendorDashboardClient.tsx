@@ -9,6 +9,14 @@ import DashboardShell, {
 } from "@/components/DashboardShell";
 import SimpleBarChart from "@/components/SimpleBarChart";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { apiFetch, type MenuItem } from "@/lib/api";
 
 const FREE_PLAN_ACTIVE_LIMIT = 3;
@@ -42,6 +50,8 @@ export default function VendorDashboardClient({
   const [stats, setStats] = useState<Stats | null>(initialStats);
   const [items, setItems] = useState<MenuItem[]>(initialItems);
   const [upgrading, setUpgrading] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<MenuItem | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const refresh = async () => {
     try {
@@ -97,14 +107,24 @@ export default function VendorDashboardClient({
     }
   };
 
-  const remove = async (id: string) => {
-    if (!confirm("Delete this menu item?")) return;
+  const remove = (id: string) => {
+    setPendingDelete(items.find((i) => i._id === id) ?? null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!pendingDelete) return;
+    const id = pendingDelete._id;
+    setDeletingId(id);
     try {
       await apiFetch(`/api/vendor/menu/${id}`, { method: "DELETE" });
       toast.success("Menu item deleted");
+      setPendingDelete(null);
       await refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
+      setPendingDelete(null);
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -184,8 +204,8 @@ export default function VendorDashboardClient({
         />
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
-        <div className="flex-1">
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5 sm:p-6 lg:grid lg:grid-cols-4 lg:gap-4 lg:text-left lg:items-start">
+        <div className="flex-1 lg:min-w-0">
           <p className="font-bold">
             {stats?.isPremium
               ? stats?.lifetimePremium
@@ -200,19 +220,23 @@ export default function VendorDashboardClient({
           </p>
         </div>
         {!stats?.isPremium && (
-          <Button onClick={upgrade} disabled={upgrading}>
+          <Button
+            onClick={upgrade}
+            disabled={upgrading}
+            className="w-full sm:w-auto lg:w-auto"
+          >
             {upgrading ? "Opening Stripe…" : "Upgrade to Premium"}
           </Button>
         )}
         {canAddItem ? (
           <Link
             href="/dashboard/vendor/menu/new"
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 w-full sm:w-auto lg:w-auto"
           >
             + Add Menu Item
           </Link>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground w-full sm:w-auto lg:w-auto">
             Free plan limit reached ({FREE_PLAN_ACTIVE_LIMIT} active items).
           </p>
         )}
@@ -220,83 +244,185 @@ export default function VendorDashboardClient({
 
       <h2 className="mt-8 text-lg font-bold">My Menu Items</h2>
       {!items.length ? (
-        <p className="mt-3 rounded-2xl border border-dashed bg-card p-8 text-center text-muted-foreground">
+        <p className="mt-3 rounded-2xl border border-dashed bg-card p-6 text-center text-muted-foreground sm:p-8">
           {stats?.isPremium
             ? "No menu items yet. Add your first pizza to get started."
             : `No menu items yet. Add up to ${FREE_PLAN_ACTIVE_LIMIT} active pizzas on the Free plan.`}
         </p>
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b bg-muted/50">
-              <tr>
-                <th className="px-4 py-3">Item</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3">Approval</th>
-                <th className="px-4 py-3">Availability</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item._id} className="border-b last:border-0">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.images?.[0]}
-                        alt=""
-                        className="h-10 w-10 rounded-lg object-cover"
-                      />
-                      <div>
-                        <p className="font-semibold">{item.itemName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.location}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">{item.category}</td>
-                  <td className="px-4 py-3">
-                    ${Number(item.price).toFixed(2)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={item.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {item.isActive === false ? "Inactive" : "Active"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      <Link
-                        href={`/dashboard/vendor/menu/${item._id}/edit`}
-                        className="rounded-md border px-2.5 py-1 text-xs font-semibold hover:bg-muted"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => void toggleActive(item)}
-                        className="rounded-md border px-2.5 py-1 text-xs font-semibold hover:bg-muted"
-                      >
-                        {item.isActive === false ? "Activate" : "Deactivate"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void remove(item._id)}
-                        className="rounded-md border border-destructive/40 px-2.5 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
+        <>
+          {/* Desktop+: table */}
+          <div className="mt-3 hidden overflow-x-auto rounded-2xl border bg-card md:block">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="border-b bg-muted/50">
+                <tr>
+                  <th className="px-4 py-3">Item</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Price</th>
+                  <th className="px-4 py-3">Approval</th>
+                  <th className="px-4 py-3">Availability</th>
+                  <th className="px-4 py-3">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item._id} className="border-b last:border-0">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.images?.[0]}
+                          alt=""
+                          className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">
+                            {item.itemName}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {item.location}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="max-w-[140px] truncate px-4 py-3">
+                      {item.category}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      ${Number(item.price).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={item.status} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {item.isActive === false ? "Inactive" : "Active"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Link
+                          href={`/dashboard/vendor/menu/${item._id}/edit`}
+                          className="rounded-md border px-2.5 py-1 text-xs font-semibold hover:bg-muted"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => void toggleActive(item)}
+                          className="rounded-md border px-2.5 py-1 text-xs font-semibold hover:bg-muted"
+                        >
+                          {item.isActive === false ? "Activate" : "Deactivate"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void remove(item._id)}
+                          className="rounded-md border border-destructive/40 px-2.5 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile: cards */}
+          <div className="mt-3 grid gap-3 md:hidden">
+            {items.map((item) => (
+              <article
+                key={item._id}
+                className="rounded-2xl border bg-card p-4"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.images?.[0]}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{item.itemName}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.location}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold">
+                      ${Number(item.price).toFixed(2)}
+                      <span className="ml-2 font-normal text-muted-foreground">
+                        {item.category}
+                      </span>
+                    </p>
+                  </div>
+                  <StatusBadge status={item.status} />
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {item.isActive === false ? "Inactive" : "Active"}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    href={`/dashboard/vendor/menu/${item._id}/edit`}
+                    className="flex-1 rounded-md border px-2.5 py-2 text-center text-xs font-semibold hover:bg-muted"
+                  >
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void toggleActive(item)}
+                    className="flex-1 rounded-md border px-2.5 py-2 text-xs font-semibold hover:bg-muted"
+                  >
+                    {item.isActive === false ? "Activate" : "Deactivate"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove(item._id)}
+                    className="flex-1 rounded-md border border-destructive/40 px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
       )}
+
+      {/* Delete confirmation — shadcn Dialog (replaces native confirm()) */}
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingId) setPendingDelete(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete menu item?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete “
+              {pendingDelete?.itemName ?? "this item"}”? This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPendingDelete(null)}
+              disabled={deletingId !== null}
+              className="w-full sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleDeleteConfirm}
+              disabled={deletingId !== null}
+              className="w-full sm:w-auto"
+            >
+              {deletingId ? "Deleting…" : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   );
 }

@@ -32,13 +32,17 @@ export default function VendorSubscriptionClient({
   if (isPremium) return null;
 
   return (
-    <div className="mt-6 rounded-2xl border bg-card p-5">
+    <div className="mt-6 rounded-2xl border bg-card p-4 sm:p-5">
       <p className="font-bold">Upgrade to Premium</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground break-words">
         Premium is purchased through Stripe Checkout. Access is activated only
         after server-side payment verification.
       </p>
-      <Button className="mt-4" onClick={upgrade} disabled={upgrading}>
+      <Button
+        className="mt-4 w-full sm:w-auto"
+        onClick={upgrade}
+        disabled={upgrading}
+      >
         {upgrading ? "Opening Stripe…" : "Upgrade to Premium"}
       </Button>
     </div>

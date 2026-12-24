@@ -70,14 +70,14 @@ export default function AdminUsersSection({
           value={userSearch}
           onChange={(e) => setUserSearch(e.target.value)}
           placeholder="Search name or email…"
-          className="max-w-xs"
+          className="max-w-xs w-full sm:w-auto"
         />
         {!fixedRole && (
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             aria-label="Filter by role"
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className="h-10 rounded-md border bg-background px-3 text-sm w-full sm:w-auto"
           >
             <option value="all">All roles</option>
             <option value="customer">Customer</option>
@@ -192,7 +192,7 @@ export default function AdminUsersSection({
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-sm text-muted-foreground">
+                  <p className="mt-2 text-sm text-muted-foreground break-words">
                     <span className="capitalize">{u.role || "customer"}</span>
                     {" · "}
                     <span className="capitalize">

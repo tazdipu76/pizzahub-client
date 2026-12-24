@@ -78,7 +78,7 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
   return (
     <form
       onSubmit={submit}
-      className="max-w-2xl space-y-4 rounded-2xl border bg-card p-6 shadow-sm"
+      className="max-w-2xl space-y-4 rounded-2xl border bg-card p-4 sm:p-6 shadow-sm"
     >
       <div className="space-y-1.5">
         <Label htmlFor="itemName">Item Name</Label>
@@ -88,6 +88,7 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
           value={itemName}
           onChange={(e) => setItemName(e.target.value)}
           placeholder="e.g. Margherita Blast"
+          className="w-full"
         />
       </div>
       <div className="space-y-1.5">
@@ -128,6 +129,7 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
             step="0.01"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
+            className="w-full"
           />
         </div>
         <div className="space-y-1.5">
@@ -137,6 +139,7 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
             required
             value={location}
             onChange={(e) => setLocation(e.target.value)}
+            className="w-full"
             placeholder="e.g. Dhaka"
           />
         </div>
@@ -147,21 +150,22 @@ export default function VendorMenuForm({ item }: { item?: MenuItem }) {
             ? "New Image (optional — image uploads on add only)"
             : "Item Image (required)"}
         </Label>
-        {!editing && (
-          <Input
-            id="image"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            required={!editing}
-            onChange={(e) => onImage(e.target.files?.[0] ?? null)}
-          />
-        )}
+       {!editing && (
+  <Input
+    id="image"
+    type="file"
+    accept="image/jpeg,image/png,image/webp,image/gif"
+    required={!editing}
+    onChange={(e) => onImage(e.target.files?.[0] ?? null)}
+    className="h-auto w-full min-w-0 cursor-pointer py-1.5 text-xs sm:text-sm text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap file:mr-2 sm:file:mr-4 file:px-3 sm:file:px-4 file:py-1.5 sm:file:py-2 file:rounded-full file:border-0 file:text-xs sm:file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
+  />
+)}
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={preview}
             alt="Menu item preview"
-            className="mt-2 aspect-[16/9] w-full max-w-sm rounded-xl object-cover"
+            className="mt-2 aspect-[16/9] w-full max-w-sm rounded-xl object-cover mx-auto sm:mx-0"
           />
         )}
         <p className="text-xs text-muted-foreground">

@@ -60,24 +60,28 @@ export default function DashboardShell({
 }) {
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr] lg:px-8">
-      <aside>
-        <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+      <aside className="lg:sticky lg:top-8 lg:self-start">
+        <h1 className="text-2xl font-extrabold tracking-tight break-words">
+          {title}
+        </h1>
         {subtitle && (
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground break-words">
+            {subtitle}
+          </p>
         )}
-        <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+        <nav className="mt-5 flex flex-wrap gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:whitespace-nowrap">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="whitespace-nowrap rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted"
+              className="whitespace-nowrap rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted sm:text-xs sm:px-2 sm:py-1.5 lg:text-sm lg:px-3 lg:py-2"
             >
               {l.label}
             </Link>
           ))}
         </nav>
       </aside>
-      <section className="min-w-0">{children}</section>
+      <section className="min-w-0 break-words">{children}</section>
     </div>
   );
 }

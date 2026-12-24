@@ -78,7 +78,7 @@ export default function CustomerDashboardClient({
           {initialError}
         </p>
       ) : !orders.length ? (
-        <div className="mt-3 rounded-2xl border border-dashed bg-card p-10 text-center">
+        <div className="mt-3 rounded-2xl border border-dashed bg-card p-10 sm:p-6 text-center">
           <p className="font-semibold">No orders yet</p>
           <Link
             href="/menu"
@@ -98,11 +98,11 @@ export default function CustomerDashboardClient({
               <img
                 src={o.itemImage || FALLBACK_IMAGE}
                 alt=""
-                className="h-16 w-16 rounded-xl object-cover"
+                className="h-16 w-16 rounded-xl object-cover sm:shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-bold">{o.itemName}</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="font-bold truncate">{o.itemName}</p>
+                <p className="text-sm text-muted-foreground break-words">
                   Delivery {o.deliveryDate} • {o.deliveryAddress}
                   {o.message ? ` • “${o.message}”` : ""}
                 </p>
@@ -113,7 +113,7 @@ export default function CustomerDashboardClient({
                     : ""}
                 </p>
                 {/* Order status timeline */}
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground break-words">
                   Placed → Pending vendor decision
                   {o.status === "accepted"
                     ? " → Accepted ✓"
@@ -124,17 +124,19 @@ export default function CustomerDashboardClient({
                         : "…"}
                 </p>
               </div>
-              <StatusBadge status={o.status} />
-              {o.status === "pending" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={cancellingId === o._id}
-                  onClick={() => void cancel(o._id)}
-                >
-                  {cancellingId === o._id ? "Cancelling…" : "Cancel Order"}
-                </Button>
-              )}
+              <div className="flex items-center gap-2 sm:ml-auto">
+                <StatusBadge status={o.status} />
+                {o.status === "pending" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={cancellingId === o._id}
+                    onClick={() => void cancel(o._id)}
+                  >
+                    {cancellingId === o._id ? "Cancelling…" : "Cancel Order"}
+                  </Button>
+                )}
+              </div>
             </article>
           ))}
         </div>

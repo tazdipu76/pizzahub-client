@@ -94,28 +94,29 @@ export default function ProfileClient({ initialUser }: ProfileClientProps) {
   return (
     <form
       onSubmit={save}
-      className="mt-6 space-y-5 rounded-2xl border bg-card p-6 shadow-sm"
+      className="mt-6 space-y-5 rounded-2xl border bg-card p-4 sm:p-6 shadow-sm"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row items-center gap-4 sm:items-center sm:flex-wrap">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={preview}
             alt="Profile"
-            className="h-20 w-20 rounded-full object-cover"
+            className="h-20 w-20 rounded-full object-cover sm:shrink-0"
           />
         ) : (
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground sm:shrink-0">
             {(name || initialUser.name || "P")[0]?.toUpperCase()}
           </span>
         )}
-        <div className="space-y-2">
+        <div className="flex-1 min-w-0 space-y-2">
           <Input
             type="file"
             accept="image/*"
             onChange={(e) => onImage(e.target.files?.[0] ?? null)}
+            className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
           />
-          <div className="flex gap-2 text-sm">
+          <div className="flex flex-col sm:flex-row gap-2 text-sm">
             {preview && (
               <button
                 type="button"
@@ -152,7 +153,7 @@ export default function ProfileClient({ initialUser }: ProfileClientProps) {
         </div>
       )}
 
-      <Button type="submit" disabled={saving}>
+      <Button type="submit" disabled={saving} className="w-full sm:w-auto">
         {saving ? "Saving…" : "Save Profile"}
       </Button>
     </form>

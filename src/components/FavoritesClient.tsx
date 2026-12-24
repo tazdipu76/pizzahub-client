@@ -32,46 +32,42 @@ export default function FavoritesClient({
     }
   };
 
-  if (initialError) {
-    return (
-      <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive">
-        {initialError}
-      </p>
-    );
-  }
-
-  if (!items.length) {
-    return (
-      <div className="rounded-2xl border border-dashed bg-card p-10 text-center">
-        <p className="font-semibold">No favorites yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tap “Save to favorites” on any pizza detail page.
-        </p>
-        <Link
-          href="/menu"
-          className="mt-2 inline-block font-semibold text-primary underline"
-        >
-          Browse Menu
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((item) => (
-        <div key={item._id}>
-          <MenuCard item={item} />
-          <Button
-            variant="outline"
-            className="mt-2 w-full"
-            disabled={removingId === item._id}
-            onClick={() => void remove(item._id)}
+    <>
+      {initialError ? (
+        <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive">
+          {initialError}
+        </p>
+      ) : !items.length ? (
+        <div className="rounded-2xl border border-dashed bg-card p-10 sm:p-6 text-center">
+          <p className="font-semibold">No favorites yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tap “Save to favorites” on any pizza detail page.
+          </p>
+          <Link
+            href="/menu"
+            className="mt-2 inline-block font-semibold text-primary underline"
           >
-            {removingId === item._id ? "Removing…" : "Remove"}
-          </Button>
+            Browse Menu
+          </Link>
         </div>
-      ))}
-    </div>
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((item) => (
+            <div key={item._id}>
+              <MenuCard item={item} />
+              <Button
+                variant="outline"
+                className="mt-2 w-full"
+                disabled={removingId === item._id}
+                onClick={() => void remove(item._id)}
+              >
+                {removingId === item._id ? "Removing…" : "Remove"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

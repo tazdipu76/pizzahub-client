@@ -134,13 +134,13 @@ export default function AdminPizzasClient({
           }}
           placeholder="Search pizzas…"
           aria-label="Search pizzas"
-          className="h-10 rounded-md border bg-background px-3 text-sm"
+          className="h-10 rounded-md border bg-background px-3 text-sm w-full sm:w-auto"
           disabled={isPending}
         />
         <Button
           size="sm"
           variant="outline"
-          className="h-10 rounded-md"
+          className="h-10 rounded-md w-full sm:w-auto"
           disabled={isPending}
           onClick={() => applyFilters(initialStatus, search)}
         >
@@ -150,7 +150,7 @@ export default function AdminPizzasClient({
           value={initialStatus}
           onChange={(e) => handleStatusChange(e.target.value)}
           disabled={isPending}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
+          className="h-10 rounded-md border bg-background px-3 text-sm w-full sm:w-auto"
           aria-label="Filter by status"
         >
           <option value="all">All statuses</option>
@@ -192,28 +192,24 @@ export default function AdminPizzasClient({
                     </td>
                   </tr>
                 ) : (
-                  initialItems.map((item) => {
-                    const isBusy = busyId === item._id || isPending;
-
-                    return (
-                      <tr key={item._id} className="border-b last:border-b-0">
-                        <td className="px-5 py-4">
-                          <p className="font-bold">{item.itemName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.category} · {formatAdminDate(item.createdAt)}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">{vendorDisplayName(item)}</td>
-                        <td className="px-5 py-4 font-semibold">
-                          ${Number(item.price).toFixed(2)}
-                        </td>
-                        <td className="px-5 py-4">
-                          <StatusBadge status={item.status} />
-                        </td>
-                        <td className="px-5 py-4">{renderActions(item)}</td>
-                      </tr>
-                    );
-                  })
+                  initialItems.map((item) => (
+                    <tr key={item._id} className="border-b last:border-b-0">
+                      <td className="px-5 py-4">
+                        <p className="font-bold">{item.itemName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.category} · {formatAdminDate(item.createdAt)}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4">{vendorDisplayName(item)}</td>
+                      <td className="px-5 py-4 font-semibold">
+                        ${Number(item.price).toFixed(2)}
+                      </td>
+                      <td className="px-5 py-4">
+                        <StatusBadge status={item.status} />
+                      </td>
+                      <td className="px-5 py-4">{renderActions(item)}</td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
